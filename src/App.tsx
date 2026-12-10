@@ -17,12 +17,25 @@ import ClinicianFirstPhase2 from './pages/interview/ClinicianFirstPhase2';
 import ClinicianFirstPhase3 from './pages/interview/ClinicianFirstPhase3';
 import AiFirstStep1Page from './pages/interview/AiFirstStep1Page';
 import AiFirstStep2Page from './pages/interview/AiFirstStep2Page';
+import GuardianInfoPage from './pages/guardian/GuardianInfoPage';
+import GuardianUploadPage from './pages/guardian/GuardianUploadPage';
+import GuardianCandidatesPage from './pages/guardian/GuardianCandidatesPage';
+import GuardianAgreementPage from './pages/guardian/GuardianAgreementPage';
+import GuardianCompletePage from './pages/guardian/GuardianCompletePage';
+import Phase0GuardianReviewPage from './pages/Phase0GuardianReviewPage';
+import MultiVideoReviewPage from './pages/MultiVideoReviewPage';
+
+// /guardian-interview, /clinician-interview 하위 화면에서만 모서리를 각지게(radius 0) 만드는 스코프 래퍼.
+// 다른 화면에는 영향을 주지 않기 위해 CSS 스코프(.sharp-corners-scope, src/index.css)로만 적용한다.
+const Sharp: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="sharp-corners-scope">{children}</div>
+);
 
 // Placeholder for Settings
 const SettingsPage = () => (
-  <div className="bg-white rounded-xl border border-[#E3E2DF] p-6 shadow-sm">
-    <h2 className="text-xl font-bold text-[#192835]">설정</h2>
-    <p className="text-sm text-[#6A6A6A] mt-1">시스템 환경설정 및 계정 관리</p>
+  <div className="bg-white rounded-xl border border-gray-300 p-6 ">
+    <h2 className="text-xl font-bold text-gray-900">설정</h2>
+    <p className="text-sm text-gray-500 mt-1">시스템 환경설정 및 계정 관리</p>
   </div>
 );
 
@@ -30,7 +43,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <InterviewProvider>
-        <div className="min-h-screen flex flex-col bg-[#F4F4F4]">
+        <div className="min-h-screen flex flex-col bg-gray-100">
           <Header />
           <div className="flex-1 flex">
             <Sidebar />
@@ -39,10 +52,17 @@ export default function App() {
                 <Route path="/" element={<DashboardView />} />
                 <Route path="/cases" element={<CaseListView />} />
                 <Route path="/cases/:caseId" element={<PatientDashboardPage />} />
+                <Route path="/cases/:caseId/phase0" element={<Phase0GuardianReviewPage />} />
                 <Route path="/cases/:caseId/phase1" element={<Phase1InitialPage />} />
                 <Route path="/cases/:caseId/phase2" element={<Phase2ReviewPage />} />
                 <Route path="/cases/:caseId/phase3" element={<Phase3FinalPage />} />
                 <Route path="/cases/:caseId/compare" element={<VideoComparePage />} />
+                <Route path="/cases/:caseId/videos" element={<MultiVideoReviewPage />} />
+                <Route path="/guardian-interview" element={<Sharp><GuardianInfoPage /></Sharp>} />
+                <Route path="/guardian-interview/cases/:caseId/upload" element={<Sharp><GuardianUploadPage /></Sharp>} />
+                <Route path="/guardian-interview/cases/:caseId/candidates" element={<Sharp><GuardianCandidatesPage /></Sharp>} />
+                <Route path="/guardian-interview/cases/:caseId/agreement" element={<Sharp><GuardianAgreementPage /></Sharp>} />
+                <Route path="/guardian-interview/cases/:caseId/complete" element={<Sharp><GuardianCompletePage /></Sharp>} />
                 <Route path="/interview/cases" element={<CaseListView />} />
                 <Route path="/interview/cases/:caseId/mode" element={<InterviewModeSelectPage />} />
                 <Route path="/interview/cases/:caseId/clinician-first/step1" element={<ClinicianFirstPhase1 />} />

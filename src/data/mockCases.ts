@@ -130,7 +130,7 @@ export const INITIAL_CASES: TicCase[] = [
     },
     initialAssessment: {
       primaryClassification: '틱',
-      secondaryClassification: '행동 틱',
+      secondaryClassification: ['행동 틱'],
       classification: '행동 틱',
       confidence: '중간',
       evidence: '반복적인 움직임',
@@ -215,7 +215,7 @@ export const INITIAL_CASES: TicCase[] = [
     },
     initialAssessment: {
       primaryClassification: '틱',
-      secondaryClassification: '음성 틱',
+      secondaryClassification: ['음성 틱'],
       classification: '음성 틱',
       confidence: '높음',
       evidence: '반복적인 헛기침 소리 확인',
@@ -235,7 +235,7 @@ export const INITIAL_CASES: TicCase[] = [
     },
     finalDecision: {
       primaryClassification: '틱',
-      secondaryClassification: '음성 틱',
+      secondaryClassification: ['음성 틱'],
       classification: '음성 틱',
       confidence: '높음',
       evidence: '반복적인 헛기침 소리 및 음향 스펙트로그램 일치',
@@ -287,3 +287,107 @@ export const INITIAL_CASES: TicCase[] = [
     }
   }
 ];
+
+// Multi-video Review 데모 전용 케이스 — C-G83548 한 건에만 존재(다른 케이스에는 영향 없음).
+// localStorage에 저장된 케이스 목록이 이미 있어도 항상 노출되도록 CaseContext에서 별도로 보강한다.
+export const DEMO_MULTI_VIDEO_CASE: TicCase = {
+  id: 'C-G83548',
+  patientId: 'P-1033',
+  patientName: '정*윤',
+  visitDate: '2026.11.10',
+  symptomSummary: '다수 영상 기반 틱 양상 관찰',
+  symptomDetail: '보호자가 여러 상황에서 촬영한 영상 10건에서 반복적 움직임 및 음성 증상이 확인됨',
+  status: 'pending',
+  currentPhase: 1,
+  updatedAt: '2026.11.10 09:30',
+  currentVideo: {
+    title: '2026.11.10 대표 증상 영상',
+    duration: 150,
+    ticPoints: [
+      {
+        id: 'tp-g83548-1',
+        timeStr: '0:40',
+        seconds: 40,
+        label: 'TIC Point 0:40',
+        evidence: ['어깨 들썩임', '짧은 헛기침 동반'],
+        detectionBox: { label: 'face 93%', x: 29, y: 21, width: 41, height: 45 }
+      },
+      {
+        id: 'tp-g83548-2',
+        timeStr: '2:05',
+        seconds: 125,
+        label: 'TIC Point 2:05',
+        evidence: ['눈 깜빡임 반복', '고개 젖힘'],
+        detectionBox: { label: 'face 90%', x: 31, y: 23, width: 40, height: 44 }
+      }
+    ]
+  },
+  guardianSubmission: {
+    symptomInfo: {
+      childName: '정*윤',
+      hasPreSymptom: true,
+      onsetAge: '8세',
+      durationDescription: '약 5개월째 지속',
+      otherDepartmentOpinion: '소아정신과 경과 관찰 중',
+      suspectedTicType: '어깨 들썩임, 헛기침, 눈 깜빡임'
+    },
+    uploadedFileName: '증상영상_10건.zip',
+    aiPredictionOriginal: {
+      classification: '복합 틱',
+      confidencePercent: 81,
+      faceDetectionPercent: 95,
+      summaryEvidence: ['어깨 들썩임 반복', '음성 틱 후보(헛기침) 동반'],
+      ticPoints: [
+        {
+          id: 'tp-g83548-ai-1',
+          timeStr: '0:40',
+          seconds: 40,
+          label: 'TIC Point 0:40',
+          evidence: ['어깨 들썩임', '짧은 헛기침 동반'],
+          detectionBox: { label: 'face 93%', x: 29, y: 21, width: 41, height: 45 }
+        },
+        {
+          id: 'tp-g83548-ai-2',
+          timeStr: '2:05',
+          seconds: 125,
+          label: 'TIC Point 2:05',
+          evidence: ['눈 깜빡임 반복', '고개 젖힘'],
+          detectionBox: { label: 'face 90%', x: 31, y: 23, width: 40, height: 44 }
+        }
+      ]
+    },
+    submittedAt: '2026.11.10 09:00'
+  },
+  aiPrediction: {
+    classification: '복합 틱',
+    confidencePercent: 81,
+    faceDetectionPercent: 95,
+    summaryEvidence: ['어깨 들썩임 반복', '음성 틱 후보(헛기침) 동반'],
+    ticPoints: [
+      {
+        id: 'tp-g83548-ai-1',
+        timeStr: '0:40',
+        seconds: 40,
+        label: 'TIC Point 0:40',
+        evidence: ['어깨 들썩임', '짧은 헛기침 동반'],
+        detectionBox: { label: 'face 93%', x: 29, y: 21, width: 41, height: 45 }
+      }
+    ]
+  },
+  multiVideoReview: {
+    motorTicCandidateCount: 18,
+    vocalTicCandidateCount: 6,
+    videos: [
+      { id: 'mv-01', label: '영상 01', uploadedAt: '2026.10.28', duration: 95, observationCount: 12, ticTypes: ['운동 틱'] },
+      { id: 'mv-02', label: '영상 02', uploadedAt: '2026.10.29', duration: 142, observationCount: 10, ticTypes: ['운동 틱'] },
+      { id: 'mv-03', label: '영상 03', uploadedAt: '2026.10.30', duration: 88, observationCount: 9, ticTypes: ['운동 틱'] },
+      { id: 'mv-04', label: '영상 04', uploadedAt: '2026.11.01', duration: 120, observationCount: 8, ticTypes: ['운동 틱'] },
+      { id: 'mv-05', label: '영상 05', uploadedAt: '2026.11.02', duration: 76, observationCount: 5, ticTypes: ['운동 틱'] },
+      { id: 'mv-06', label: '영상 06', uploadedAt: '2026.11.03', duration: 134, observationCount: 4, ticTypes: ['운동 틱'] },
+      { id: 'mv-07', label: '영상 07', uploadedAt: '2026.11.04', duration: 101, observationCount: 7, ticTypes: ['음성 틱'] },
+      { id: 'mv-08', label: '영상 08', uploadedAt: '2026.11.05', duration: 63, observationCount: 6, ticTypes: ['음성 틱'] },
+      { id: 'mv-09', label: '영상 09', uploadedAt: '2026.11.06', duration: 118, observationCount: 3, ticTypes: ['음성 틱'] },
+      { id: 'mv-10', label: '영상 10', uploadedAt: '2026.11.07', duration: 92, observationCount: 2, ticTypes: ['음성 틱'] }
+    ]
+  }
+};

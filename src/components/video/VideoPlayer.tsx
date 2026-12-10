@@ -14,6 +14,8 @@ interface VideoPlayerProps {
   duration: number;
   showAI?: boolean;
   youtubeId?: string;
+  initialFocusSeconds?: number;
+  onActivePointChange?: (point: TicPoint | null) => void;
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -21,11 +23,21 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   duration: initialDuration,
   showAI = false,
   youtubeId,
+  initialFocusSeconds,
+  onActivePointChange,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [currentTime, setCurrentTime] = useState(initialFocusSeconds ?? 0);
   const [duration, setDuration] = useState(initialDuration);
   const [activePoint, setActivePoint] = useState<TicPoint | null>(null);
+  // 퀵 네비게이션 버튼/마커의 "선택" 표시는 실시간 재생 위치(currentTime) 폴링과는 별도로
+  // 둔다. YouTube IFrame이 탐색(seek) 후 버퍼링 상태에 오래 머무르면 getCurrentTime()이
+  // 과거 값을 계속 반환해, currentTime 기반 판정은 클릭 직후에도 되돌아가 버릴 수 있다.
+  // 그래서 선택 상태는 오직 명시적 클릭(jumpToPoint)에서만 갱신해 버퍼링 지연과 무관하게
+  // 즉시 반영되도록 한다.
+  const [selectedPointId, setSelectedPointId] = useState<string | undefined>(
+    () => (typeof initialFocusSeconds === 'number' ? ticPoints.find((p) => p.seconds === initialFocusSeconds)?.id : undefined)
+  );
 
   const playerRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -70,6 +82,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             const dur = event.target.getDuration();
             if (dur && dur > 0) {
               setDuration(Math.round(dur));
+            }
+            if (typeof initialFocusSeconds === 'number') {
+              event.target.seekTo(initialFocusSeconds, true);
             }
           },
           onStateChange: (event: any) => {
@@ -144,7 +159,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return () => clearInterval(interval);
   }, [youtubeId, isPlaying, duration]);
 
-  // Track active TIC point bounding box
+  // Track active TIC point bounding box (자연 재생 흐름에 따른 오버레이 표시 — 기존 동작 유지)
   useEffect(() => {
     const point = ticPoints.find(
       (p) => currentTime >= p.seconds && currentTime < p.seconds + 3
@@ -180,6 +195,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const jumpToPoint = (seconds: number) => {
     setCurrentTime(seconds);
+    // 클릭으로 선택한 후보는 실제 재생 버퍼링 상태와 무관하게 즉시, 결정적으로 반영한다.
+    // (네트워크 지연으로 YouTube 플레이어가 버퍼링에 오래 머물러 currentTime 폴링이
+    // 과거 값을 계속 반환하더라도, 선택 상태/증거 전환이 되돌아가지 않도록 함)
+    const target = ticPoints.find((p) => p.seconds === seconds) || null;
+    setSelectedPointId(target?.id);
+    onActivePointChange?.(target);
     if (youtubeId && playerRef.current) {
       if (typeof playerRef.current.seekTo === 'function') {
         playerRef.current.seekTo(seconds, true);
@@ -197,7 +218,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       {/* 메인 영상 컨테이너 */}
       <div
         ref={containerRef}
-        className="relative aspect-video bg-[#192835] rounded-xl overflow-hidden shadow-inner flex items-center justify-center group"
+        className="relative aspect-video bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center group"
       >
         {/* YouTube Player or Placeholder */}
         {youtubeId ? (
@@ -205,7 +226,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <div id={elementIdRef.current} className="w-full h-full" />
           </div>
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#192835] to-[#2c4051] flex flex-col items-center justify-center text-white/20">
+          <div className="absolute inset-0 bg-gray-800 flex flex-col items-center justify-center text-white/20">
             <Video size={80} strokeWidth={1} />
             <span className="mt-4 text-sm font-medium tracking-widest uppercase">
               Patient Clinical Video
@@ -216,7 +237,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         {/* AI 탐지 바운딩 박스 오버레이 */}
         {showAI && activePoint && activePoint.detectionBox && (
           <div
-            className="absolute border-2 border-[#5EBB8F] rounded transition-all duration-300 pointer-events-none z-10"
+            className="absolute border-2 border-gray-900 rounded pointer-events-none z-10"
             style={{
               left: `${activePoint.detectionBox.x}%`,
               top: `${activePoint.detectionBox.y}%`,
@@ -224,7 +245,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               height: `${activePoint.detectionBox.height}%`,
             }}
           >
-            <div className="absolute -top-6 left-0 bg-[#5EBB8F] text-white text-[10px] px-1.5 py-0.5 rounded-sm flex items-center space-x-1 whitespace-nowrap">
+            <div className="absolute -top-6 left-0 bg-gray-900 text-white text-[10px] px-1.5 py-0.5 rounded-sm flex items-center space-x-1 whitespace-nowrap">
               <Target size={10} />
               <span className="font-bold">{activePoint.detectionBox.label}</span>
               <span>틱 ▾</span>
@@ -236,14 +257,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         {!isPlaying && (
           <button
             onClick={togglePlayPause}
-            className="z-20 bg-white/10 hover:bg-white/20 backdrop-blur-sm p-5 rounded-full transition-all scale-110 group-hover:scale-125"
+            className="z-20 bg-white/10 hover:bg-white/20 backdrop-blur-sm p-5 rounded-full scale-110 group-hover:scale-125"
           >
             <Play fill="white" className="text-white ml-1" size={32} />
           </button>
         )}
 
         {/* 하단 컨트롤 바 */}
-        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-4 transition-opacity group-hover:opacity-100 opacity-90 z-20">
+        <div className="absolute bottom-0 inset-x-0 bg-black/80 p-4 group-hover:opacity-100 opacity-90 z-20">
           {/* 타임라인 바 */}
           <div className="relative mb-3 flex items-center">
             <input
@@ -252,14 +273,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               max={duration}
               value={currentTime}
               onChange={handleSeek}
-              className="w-full h-1 bg-white/30 rounded-full appearance-none cursor-pointer accent-[#5EBB8F]"
+              className="w-full h-1 bg-white/30 rounded-full appearance-none cursor-pointer accent-gray-900"
             />
             {/* 틱 포인트 마커 표시 */}
             {ticPoints.map((p) => (
               <div
                 key={p.id}
-                className={`absolute w-2 h-2 rounded-full cursor-pointer border border-white transform -translate-y-1/2 top-1/2 transition-all ${
-                  currentTime === p.seconds ? 'bg-white scale-150' : 'bg-[#5EBB8F]'
+                className={`absolute w-2 h-2 rounded-full cursor-pointer border border-white transform -translate-y-1/2 top-1/2 ${
+                  selectedPointId === p.id ? 'bg-white scale-150' : 'bg-gray-900'
                 }`}
                 style={{ left: `${(p.seconds / duration) * 100}%` }}
                 title={p.label}
@@ -270,10 +291,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
           <div className="flex items-center justify-between text-white">
             <div className="flex items-center space-x-4">
-              <button onClick={togglePlayPause} className="hover:text-[#5EBB8F]">
+              <button onClick={togglePlayPause} className="hover:text-gray-900">
                 {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
               </button>
-              <button onClick={() => jumpToPoint(0)} className="hover:text-[#5EBB8F]">
+              <button onClick={() => jumpToPoint(0)} className="hover:text-gray-900">
                 <RotateCcw size={18} />
               </button>
               <span className="text-xs font-mono">
@@ -281,8 +302,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               </span>
             </div>
             <div className="flex items-center space-x-4">
-              <Volume2 size={18} className="cursor-pointer hover:text-[#5EBB8F]" />
-              <Maximize size={18} className="cursor-pointer hover:text-[#5EBB8F]" />
+              <Volume2 size={18} className="cursor-pointer hover:text-gray-900" />
+              <Maximize size={18} className="cursor-pointer hover:text-gray-900" />
             </div>
           </div>
         </div>
@@ -294,10 +315,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <button
             key={p.id}
             onClick={() => jumpToPoint(p.seconds)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
-              currentTime >= p.seconds && currentTime < p.seconds + 5
-                ? 'bg-[#192835] text-white border-[#192835]'
-                : 'bg-white text-[#6A6A6A] border-[#E3E2DF] hover:border-[#5EBB8F]'
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border ${
+              selectedPointId === p.id
+                ? 'bg-gray-900 text-white border-gray-900'
+                : 'bg-white text-gray-500 border-gray-300 hover:border-gray-900'
             }`}
           >
             {p.label}

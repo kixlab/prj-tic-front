@@ -25,7 +25,7 @@ export const VideoPreviewPlaceholder: React.FC<VideoPreviewPlaceholderProps> = (
   return (
     <div className="flex flex-col space-y-4">
       {/* 영상 영역 — 서버 영상 연결 전까지 표시되는 placeholder */}
-      <div className="relative aspect-video bg-[#192835] rounded-xl overflow-hidden shadow-inner flex items-center justify-center group border-2 border-dashed border-white/20">
+      <div className="relative aspect-video bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center group border-2 border-dashed border-white/20">
         <div className="flex flex-col items-center justify-center text-white/40 px-6 text-center">
           <Video size={64} strokeWidth={1} />
           <span className="mt-4 text-sm font-bold tracking-wide text-white/70">
@@ -48,11 +48,11 @@ export const VideoPreviewPlaceholder: React.FC<VideoPreviewPlaceholderProps> = (
           {ticPoints.map((p) => (
             <span
               key={p.id}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border bg-white text-[#898989] border-[#E3E2DF] flex items-center space-x-1.5"
+              className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border bg-white text-gray-500 border-gray-300 flex items-center space-x-1.5"
             >
               <Clock size={12} />
               <span>{p.timeStr}</span>
-              <span className="text-[#6A6A6A]">{p.label}</span>
+              <span className="text-gray-500">{p.label}</span>
             </span>
           ))}
         </div>

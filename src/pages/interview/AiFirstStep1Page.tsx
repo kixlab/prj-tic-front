@@ -106,36 +106,36 @@ const AiFirstStep1Page: React.FC = () => {
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate(`/interview/cases/${caseId}/mode`)}
-          className="flex items-center space-x-2 text-sm font-bold text-[#6A6A6A] hover:text-[#192835] transition-colors"
+          className="flex items-center space-x-2 text-sm font-bold text-gray-500 hover:text-gray-900 "
         >
           <ArrowLeft size={18} />
           <span>모드 선택으로 돌아가기</span>
         </button>
-        <span className="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
+        <span className="px-3 py-1 bg-gray-100 text-gray-800 text-xs font-bold rounded-full">
           AI-first 워크플로우 (1/2단계)
         </span>
       </div>
 
       {/* 환자 요약 */}
-      <div className="bg-white rounded-xl border border-[#E3E2DF] p-4 shadow-sm flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-gray-300 p-4 flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-[#192835] flex items-center space-x-2">
+          <h2 className="text-base font-bold text-gray-900 flex items-center space-x-2">
             <span>{currentCase?.patientName} 환자 ({currentCase?.id})</span>
-            <span className="text-xs text-[#898989]">방문일: {currentCase?.visitDate}</span>
+            <span className="text-xs text-gray-500">방문일: {currentCase?.visitDate}</span>
           </h2>
-          <p className="text-xs text-[#6A6A6A] mt-0.5">주요 증상 요약: {currentCase?.symptomSummary}</p>
+          <p className="text-xs text-gray-500 mt-0.5">주요 증상 요약: {currentCase?.symptomSummary}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* 좌: 영상 + AI 분석 결과 */}
-        <div className="bg-white rounded-2xl border border-[#E3E2DF] shadow-sm p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E3E2DF]">
-            <h3 className="text-sm font-bold text-[#192835] flex items-center">
-              <Bot size={16} className="mr-2 text-blue-600" />
+        <div className="bg-white rounded-2xl border border-gray-300 p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-gray-300">
+            <h3 className="text-sm font-bold text-gray-900 flex items-center">
+              <Bot size={16} className="mr-2 text-gray-600" />
               환자 영상 및 AI 분석 결과
             </h3>
-            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${isLowConfidence ? 'bg-red-100 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
+            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${isLowConfidence ? 'bg-gray-100 text-gray-700' : 'bg-gray-50 text-gray-700'}`}>
               AI 신뢰도 {aiPrediction.confidencePercent}%
             </span>
           </div>
@@ -143,32 +143,32 @@ const AiFirstStep1Page: React.FC = () => {
           <VideoPreviewPlaceholder ticPoints={aiPrediction.ticPoints} duration={currentCase?.currentVideo.duration} />
 
           {aiPrediction.warningMessage && (
-            <div className={`p-3 rounded-xl border flex items-start space-x-2 ${isLowConfidence ? 'bg-red-100 border-red-300 text-red-800' : 'bg-amber-50 border-amber-300 text-amber-800'}`}>
-              <AlertTriangle className={`shrink-0 mt-0.5 ${isLowConfidence ? 'text-red-600' : 'text-amber-600'}`} size={16} />
+            <div className={`p-3 rounded-xl border flex items-start space-x-2 ${isLowConfidence ? 'bg-gray-100 border-gray-300 text-gray-800' : 'bg-gray-50 border-gray-300 text-gray-800'}`}>
+              <AlertTriangle className={`shrink-0 mt-0.5 ${isLowConfidence ? 'text-gray-600' : 'text-gray-600'}`} size={16} />
               <p className="text-[11px] leading-relaxed">{aiPrediction.warningMessage}</p>
             </div>
           )}
 
           <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3 p-3 bg-[#F9F9F9] rounded-xl">
+            <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl">
               <div>
-                <span className="text-[#898989] font-bold block mb-1">AI 예측 분류</span>
-                <span className="text-sm font-extrabold text-blue-700">
+                <span className="text-gray-500 font-bold block mb-1">AI 예측 분류</span>
+                <span className="text-sm font-extrabold text-gray-700">
                   {aiPrediction.classification}{aiPrediction.secondaryClassification ? ` (${aiPrediction.secondaryClassification})` : ''}
                 </span>
               </div>
               <div>
-                <span className="text-[#898989] font-bold block mb-1">안면 탐지 정확도</span>
-                <span className="text-sm font-extrabold text-[#192835]">{aiPrediction.faceDetectionPercent}%</span>
+                <span className="text-gray-500 font-bold block mb-1">안면 탐지 정확도</span>
+                <span className="text-sm font-extrabold text-gray-900">{aiPrediction.faceDetectionPercent}%</span>
               </div>
             </div>
 
             <div>
-              <span className="text-[#898989] font-bold block mb-1.5">AI 주요 탐지 증거</span>
+              <span className="text-gray-500 font-bold block mb-1.5">AI 주요 탐지 증거</span>
               <ul className="space-y-1.5 pl-2">
                 {aiPrediction.summaryEvidence.map((ev, i) => (
-                  <li key={i} className="flex items-start text-[#192835]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2 mt-1 shrink-0"></span>
+                  <li key={i} className="flex items-start text-gray-900">
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-500 mr-2 mt-1 shrink-0"></span>
                     <span>{ev}</span>
                   </li>
                 ))}
@@ -177,12 +177,12 @@ const AiFirstStep1Page: React.FC = () => {
 
             {aiPrediction.ticPoints.length > 0 && (
               <div>
-                <span className="text-[#898989] font-bold block mb-1.5">탐지 이벤트 및 판단 근거</span>
+                <span className="text-gray-500 font-bold block mb-1.5">탐지 이벤트 및 판단 근거</span>
                 <div className="space-y-2">
                   {aiPrediction.ticPoints.map((p) => (
-                    <div key={p.id} className="p-2.5 bg-blue-50/60 rounded-lg border border-blue-100">
-                      <div className="font-bold text-blue-700 text-xs mb-1">[{p.timeStr}] {p.label}</div>
-                      <div className="text-[11px] text-[#6A6A6A]">{p.evidence.join(' • ')}</div>
+                    <div key={p.id} className="p-2.5 bg-gray-50/60 rounded-lg border border-gray-100">
+                      <div className="font-bold text-gray-700 text-xs mb-1">[{p.timeStr}] {p.label}</div>
+                      <div className="text-[11px] text-gray-500">{p.evidence.join(' • ')}</div>
                     </div>
                   ))}
                 </div>
@@ -193,50 +193,50 @@ const AiFirstStep1Page: React.FC = () => {
 
         {/* 우: 전체 동의 여부 선택 + 임상의 판단 폼 (Clinician-first Phase1 폼 재사용) */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border-2 border-[#192835] shadow-sm p-4 space-y-2">
-            <h3 className="text-xs font-bold text-[#192835]">AI 분석 결과 전체에 동의하십니까?</h3>
+          <div className="bg-white rounded-2xl border-2 border-gray-900 p-4 space-y-2">
+            <h3 className="text-xs font-bold text-gray-900">AI 분석 결과 전체에 동의하십니까?</h3>
             <div className="grid grid-cols-3 gap-2">
               {(['agree', 'partial', 'disagree'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => handleOverallAgreementSelect(mode)}
-                  className={`py-2 px-2 rounded-lg border text-xs font-bold transition-all ${
+                  className={`py-2 px-2 rounded-lg border text-xs font-bold ${
                     session.overallAgreement === mode
                       ? mode === 'agree'
-                        ? 'bg-green-600 border-green-600 text-white'
+                        ? 'bg-gray-600 border-gray-600 text-white'
                         : mode === 'partial'
-                        ? 'bg-amber-500 border-amber-500 text-white'
-                        : 'bg-red-600 border-red-600 text-white'
-                      : 'bg-white border-[#E3E2DF] text-[#898989] hover:bg-gray-50'
+                        ? 'bg-gray-500 border-gray-500 text-white'
+                        : 'bg-gray-600 border-gray-600 text-white'
+                      : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
                   }`}
                 >
                   {mode === 'agree' ? '동의' : mode === 'partial' ? '부분 동의' : '불일치/오탐'}
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-[#898989] pt-1">선택한 항목에 따라 아래 임상의 판단 폼의 상태(읽기전용/편집 가능)가 달라집니다.</p>
+            <p className="text-[10px] text-gray-500 pt-1">선택한 항목에 따라 아래 임상의 판단 폼의 상태(읽기전용/편집 가능)가 달라집니다.</p>
 
             {session.overallAgreement === 'agree' && (
-              <span className="inline-flex items-center space-x-1 px-2 py-1 bg-green-100 text-green-700 text-[11px] font-bold rounded-full">
+              <span className="inline-flex items-center space-x-1 px-2 py-1 bg-gray-100 text-gray-700 text-[11px] font-bold rounded-full">
                 <CheckCircle2 size={12} /><span>AI 결과 확인됨 (읽기 전용)</span>
               </span>
             )}
             {session.overallAgreement === 'partial' && (
-              <span className="inline-flex items-center space-x-1 px-2 py-1 bg-amber-100 text-amber-700 text-[11px] font-bold rounded-full">
+              <span className="inline-flex items-center space-x-1 px-2 py-1 bg-gray-100 text-gray-700 text-[11px] font-bold rounded-full">
                 <AlertTriangle size={12} /><span>AI 결과 부분 수정 (편집 가능)</span>
               </span>
             )}
             {session.overallAgreement === 'disagree' && (
               <div className="space-y-1">
-                <span className="inline-flex items-center space-x-1 px-2 py-1 bg-red-100 text-red-700 text-[11px] font-bold rounded-full">
+                <span className="inline-flex items-center space-x-1 px-2 py-1 bg-gray-100 text-gray-700 text-[11px] font-bold rounded-full">
                   <AlertTriangle size={12} /><span>AI 결과 거부됨 — 채택되지 않음</span>
                 </span>
-                <p className="text-[11px] text-[#6A6A6A]">거부 사유: <span className="text-red-700 font-semibold">{session.disagreeReason}</span></p>
+                <p className="text-[11px] text-gray-500">거부 사유: <span className="text-gray-700 font-semibold">{session.disagreeReason}</span></p>
                 <button
                   type="button"
                   onClick={() => { setRejectReasonDraft(session.disagreeReason || ''); setShowRejectModal(true); }}
-                  className="text-[11px] font-bold text-red-600 hover:text-red-700 underline"
+                  className="text-[11px] font-bold text-gray-600 hover:text-gray-700 underline"
                 >
                   거부 사유 수정
                 </button>
@@ -258,8 +258,8 @@ const AiFirstStep1Page: React.FC = () => {
         <button
           onClick={handleNext}
           disabled={!canProceed}
-          className={`px-6 py-3 font-bold text-sm rounded-xl transition-colors flex items-center space-x-2 shadow-sm ${
-            canProceed ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+          className={`px-6 py-3 font-bold text-sm rounded-xl flex items-center space-x-2 ${
+            canProceed ? 'bg-gray-600 text-white hover:bg-gray-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'
           }`}
         >
           <span>2단계: 최종 판단으로 이동</span>
@@ -269,20 +269,20 @@ const AiFirstStep1Page: React.FC = () => {
 
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-8 shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-[#192835]">AI 결과 거부 사유 작성</h3>
+          <div className="bg-white rounded-2xl max-w-sm w-full p-8 space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">AI 결과 거부 사유 작성</h3>
             <textarea
-              className="w-full h-24 p-3 border border-[#E3E2DF] rounded-xl text-xs"
+              className="w-full h-24 p-3 border border-gray-300 rounded-xl text-xs"
               placeholder="거부 사유를 입력하세요. (필수)"
               value={rejectReasonDraft}
               onChange={(e) => setRejectReasonDraft(e.target.value)}
             />
             <div className="flex space-x-3 pt-2">
-              <button onClick={() => setShowRejectModal(false)} className="flex-1 py-3 text-xs font-bold text-[#898989] bg-[#F4F4F4] rounded-xl hover:bg-[#EAEAEA]">취소</button>
+              <button onClick={() => setShowRejectModal(false)} className="flex-1 py-3 text-xs font-bold text-gray-500 bg-gray-100 rounded-xl hover:bg-gray-200">취소</button>
               <button
                 onClick={handleRejectConfirm}
                 disabled={!rejectReasonDraft.trim()}
-                className={`flex-1 py-3 text-xs font-bold rounded-xl ${rejectReasonDraft.trim() ? 'text-white bg-red-500 hover:bg-red-600' : 'text-gray-400 bg-gray-200 cursor-not-allowed'}`}
+                className={`flex-1 py-3 text-xs font-bold rounded-xl ${rejectReasonDraft.trim() ? 'text-white bg-gray-500 hover:bg-gray-600' : 'text-gray-400 bg-gray-200 cursor-not-allowed'}`}
               >
                 거부 확인
               </button>

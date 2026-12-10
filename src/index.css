@@ -29,3 +29,10 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
 }
+
+/* /guardian-interview, /clinician-interview 하위 화면 전용: 둥근 모서리를 0으로.
+   다른 화면에서 쓰는 공유 컴포넌트(VideoPlayer, DemoDataNotice 등)에는 영향이 없도록
+   App.tsx의 Sharp 래퍼로 범위를 좁혀서만 적용한다. */
+.sharp-corners-scope [class*="rounded"] {
+  border-radius: 0 !important;
+}

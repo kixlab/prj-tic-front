@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { TicCase, ScheduleEvent, DashboardMetrics } from '../types/cdss';
-import { INITIAL_CASES, INITIAL_SCHEDULES } from '../data/mockCases';
+import { INITIAL_CASES, INITIAL_SCHEDULES, DEMO_MULTI_VIDEO_CASE } from '../data/mockCases';
 
 interface CaseContextType {
   cases: TicCase[];
@@ -20,7 +20,13 @@ const CaseContext = createContext<CaseContextType | undefined>(undefined);
 export const CaseProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [cases, setCases] = useState<TicCase[]>(() => {
     const saved = localStorage.getItem('TIC_ASSIST_CASES_V2');
-    return saved ? JSON.parse(saved) : INITIAL_CASES;
+    const base: TicCase[] = saved ? JSON.parse(saved) : INITIAL_CASES;
+    // Multi-video Review 데모 케이스(C-G83548)는 기존에 저장된 localStorage 상태와 무관하게
+    // 항상 열람 가능해야 하므로, 없을 때만 보강한다. 다른 케이스는 전혀 건드리지 않는다.
+    if (!base.some((c) => c.id === DEMO_MULTI_VIDEO_CASE.id)) {
+      return [DEMO_MULTI_VIDEO_CASE, ...base];
+    }
+    return base;
   });
 
   const [schedules, setSchedules] = useState<ScheduleEvent[]>(() => {

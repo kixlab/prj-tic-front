@@ -4,7 +4,7 @@ import { ChevronLeft, Info, History, Video, CheckCircle, Clock } from 'lucide-re
 import { useCaseContext } from '../../context/CaseContext';
 
 interface CaseHeaderProps {
-  phase: 1 | 2 | 3 | 'compare';
+  phase: 0 | 1 | 2 | 3 | 'compare' | 'videos';
 }
 
 const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
@@ -15,7 +15,10 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
 
   if (!caseData) return null;
 
+  const isDetailPage = phase === 'compare' || phase === 'videos';
+
   const steps = [
+    { num: 0, stepStr: '00', label: '0단계: 보호자 제공 정보 확인', path: 'phase0' },
     { num: 1, stepStr: '01', label: '1단계: 임상의 초기 판단', path: 'phase1' },
     { num: 2, stepStr: '02', label: '2단계: AI 분석 및 근거 검토', path: 'phase2' },
     { num: 3, stepStr: '03', label: '3단계: 판단 확정 및 최종 기록', path: 'phase3' },
@@ -28,38 +31,38 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
         <div className="flex items-center space-x-4">
           <button
             onClick={() => navigate(`/cases/${caseData.id}`)}
-            className="p-2 hover:bg-white rounded-xl border border-transparent hover:border-[#E3E2DF] transition-all"
+            className="p-2 hover:bg-white rounded-xl border border-transparent hover:border-gray-300 "
             title="환자 개인 대시보드로 이동"
           >
-            <ChevronLeft size={20} className="text-[#192835]" />
+            <ChevronLeft size={20} className="text-gray-900" />
           </button>
           <div>
-            <div className="flex items-center space-x-2 text-xs text-[#898989] mb-0.5">
-              <span className="flex items-center font-bold text-[#192835]">
+            <div className="flex items-center space-x-2 text-xs text-gray-500 mb-0.5">
+              <span className="flex items-center font-bold text-gray-900">
                 {caseData.patientName} ({caseData.patientId})
               </span>
               <span>•</span>
               <span className="flex items-center">
-                <CalendarIcon size={12} className="mr-1 text-[#5EBB8F]" /> {caseData.visitDate}
+                <CalendarIcon size={12} className="mr-1 text-gray-900" /> {caseData.visitDate}
               </span>
             </div>
-            <h1 className="text-xl font-bold text-[#192835]">Case {caseData.id}</h1>
+            <h1 className="text-xl font-bold text-gray-900">Case {caseData.id}</h1>
           </div>
         </div>
 
         <div className="flex items-center space-x-3">
-          {phase !== 'compare' && (
+          {!isDetailPage && (
             <button
               onClick={() => navigate(`/cases/${caseId}/compare`)}
-              className="px-3.5 py-2 text-xs font-bold border border-[#E3E2DF] bg-white hover:bg-gray-50 text-[#192835] rounded-xl flex items-center space-x-2 shadow-sm transition-colors"
+              className="px-3.5 py-2 text-xs font-bold border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 rounded-xl flex items-center space-x-2 "
             >
-              <Video size={14} className="text-[#5EBB8F]" />
+              <Video size={14} className="text-gray-900" />
               <span>이전 영상 비교</span>
             </button>
           )}
           <button
             onClick={() => navigate(`/cases/${caseData.id}`)}
-            className="px-3.5 py-2 text-xs font-bold bg-[#E0EFE8] text-[#2E664B] hover:bg-[#C1E9D6] rounded-xl transition-colors"
+            className="px-3.5 py-2 text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-300 rounded-xl "
           >
             환자 대시보드
           </button>
@@ -67,30 +70,30 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
       </div>
 
       {/* Case 정보 상세 바 */}
-      <div className="bg-white border border-[#E3E2DF] rounded-xl p-4 flex items-center justify-between shadow-sm">
+      <div className="bg-white border border-gray-300 rounded-xl p-4 flex items-center justify-between ">
         <div className="flex items-center space-x-6">
-          <div className="border-r border-[#E3E2DF] pr-6">
-            <div className="text-[10px] uppercase tracking-wider text-[#898989] mb-1 font-bold">주요 증상 요약</div>
-            <div className="text-sm font-bold text-[#192835]">{caseData.symptomSummary}</div>
+          <div className="border-r border-gray-300 pr-6">
+            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 font-bold">주요 증상 요약</div>
+            <div className="text-sm font-bold text-gray-900">{caseData.symptomSummary}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-[#898989] mb-1 font-bold">상세 관찰 내용</div>
-            <div className="text-sm text-[#6A6A6A]">{caseData.symptomDetail}</div>
+            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 font-bold">상세 관찰 내용</div>
+            <div className="text-sm text-gray-500">{caseData.symptomDetail}</div>
           </div>
         </div>
-        {phase === 'compare' && (
+        {isDetailPage && (
           <button
             onClick={() => navigate(`/cases/${caseId}/phase${caseData.currentPhase}`)}
-            className="px-4 py-2 bg-[#5EBB8F] text-white text-xs font-bold rounded-lg hover:bg-[#4FA47C] transition-colors"
+            className="px-4 py-2 bg-gray-900 text-white text-xs font-bold rounded-lg hover:bg-black "
           >
             검토 화면으로 돌아가기
           </button>
         )}
       </div>
 
-      {/* 3단계 스테퍼 - 강한 시각적 구분 적용 */}
-      {phase !== 'compare' && (
-        <div className="grid grid-cols-3 gap-3">
+      {/* 0~3단계 스테퍼 - 강한 시각적 구분 적용 */}
+      {!isDetailPage && (
+        <div className="grid grid-cols-4 gap-3">
           {steps.map((step) => {
             const isCurrent = phase === step.num;
             const isCompleted = caseData.currentPhase > step.num || caseData.status === 'completed';
@@ -99,26 +102,26 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
               <div
                 key={step.num}
                 onClick={() => navigate(`/cases/${caseId}/${step.path}`)}
-                className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between ${
+                className={`p-3.5 rounded-xl border-2 cursor-pointer flex items-center justify-between ${
                   isCurrent
-                    ? 'bg-white border-[#5EBB8F] shadow-md ring-2 ring-[#5EBB8F]/10'
+                    ? 'bg-white border-gray-900 ring-2 ring-gray-900/10'
                     : isCompleted
-                    ? 'bg-[#F0F8F4] border-[#C1E9D6] text-[#2E664B]'
-                    : 'bg-[#F9F9F9] border-transparent text-[#898989] hover:bg-gray-100'
+                    ? 'bg-gray-50 border-gray-300 text-gray-700'
+                    : 'bg-gray-50 border-transparent text-gray-500 hover:bg-gray-100'
                 }`}
               >
                 <div className="flex items-center space-x-3">
                   <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
                     isCurrent
-                      ? 'bg-[#5EBB8F] text-white'
+                      ? 'bg-gray-900 text-white'
                       : isCompleted
-                      ? 'bg-[#C1E9D6] text-[#1F4734]'
+                      ? 'bg-gray-300 text-gray-900'
                       : 'bg-gray-200 text-gray-500'
                   }`}>
                     {step.stepStr}
                   </div>
                   <div>
-                    <div className={`text-xs font-bold ${isCurrent ? 'text-[#192835]' : 'text-inherit'}`}>
+                    <div className={`text-xs font-bold ${isCurrent ? 'text-gray-900' : 'text-inherit'}`}>
                       {step.label}
                     </div>
                     <div className="text-[10px] opacity-75">
@@ -126,8 +129,8 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
                     </div>
                   </div>
                 </div>
-                {isCompleted && <CheckCircle size={16} className="text-[#5EBB8F]" />}
-                {isCurrent && <Clock size={16} className="text-[#5EBB8F] animate-pulse" />}
+                {isCompleted && <CheckCircle size={16} className="text-gray-900" />}
+                {isCurrent && <Clock size={16} className="text-gray-900 " />}
               </div>
             );
           })}

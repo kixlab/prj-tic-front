@@ -34,7 +34,7 @@ export interface TicPoint {
 // 1. 임상의 초기 판단 (AI 공개 전 순수 판단 - 영구 보존)
 export interface InitialAssessment {
   primaryClassification: PrimaryTicClassification;
-  secondaryClassification?: SecondaryTicClassification;
+  secondaryClassification?: SecondaryTicClassification[];
   classification?: TicClassification; // 이전 호환성
   confidence: ConfidenceLevel;
   evidence: string;
@@ -61,12 +61,60 @@ export interface ReviewAction {
 // 4. 임상의 최종 판단 (최종 저장 기록)
 export interface FinalDecision {
   primaryClassification: PrimaryTicClassification;
-  secondaryClassification?: SecondaryTicClassification;
+  secondaryClassification?: SecondaryTicClassification[];
   classification?: TicClassification; // 이전 호환성
   confidence: ConfidenceLevel;
   evidence: string;
   notes: string;
   savedAt?: string;
+}
+
+// 5. 보호자 제출 정보 (증상 입력 + 영상 업로드 + AI 결과 검토)
+export interface GuardianSymptomInfo {
+  childName: string;
+  hasPreSymptom: boolean | null;       // 전조 증상 유무
+  onsetAge: string;                    // 발병 연령
+  durationDescription: string;         // 지속기간
+  otherDepartmentOpinion: string;      // 다른 진료과의 소견
+  suspectedTicType: string;            // 의심되는 틱의 종류
+}
+
+export interface GuardianPointReview {
+  pointId: string;
+  status: '확정' | '수정' | '해당없음';
+  note: string;
+}
+
+export interface GuardianReview {
+  confirmedTicPoints: TicPoint[];
+  pointReviews?: GuardianPointReview[]; // 틱 후보별 독립 검토 결과(확정/수정/해당없음 + 메모) — 전체 후보 비교용
+  overallComment: string;
+  agreement: '동의' | '일부 동의' | '동의하지 않음';
+  reviewedAt: string;
+}
+
+export interface GuardianSubmission {
+  symptomInfo: GuardianSymptomInfo;
+  uploadedFileName?: string;           // 장식용 — 실제 업로드는 수행하지 않음
+  aiPredictionOriginal: AIPrediction;
+  guardianReview?: GuardianReview;
+  submittedAt: string;
+}
+
+// 6. Multi-video Review (업로드된 다수 영상 일괄 분석 데모) — 특정 케이스에서만 존재
+export interface MultiVideoItem {
+  id: string;                          // "mv-01"
+  label: string;                       // "영상 01"
+  uploadedAt: string;                  // "2026.11.02"
+  duration: number;                    // 초 단위
+  observationCount: number;            // 빈도/관찰 횟수 — TOP4 선정 기준
+  ticTypes: ('운동 틱' | '음성 틱')[]; // 해당 영상에서 발견된 후보 유형(복수 가능)
+}
+
+export interface MultiVideoSummary {
+  videos: MultiVideoItem[];
+  motorTicCandidateCount: number;      // 탐지된 운동 틱 후보 개수
+  vocalTicCandidateCount: number;      // 탐지된 음성 틱 후보 개수
 }
 
 export interface PriorVideoItem {
@@ -114,6 +162,12 @@ export interface TicCase {
   aiPrediction: AIPrediction;
   reviewAction?: ReviewAction;
   finalDecision?: FinalDecision;
+
+  // 보호자 제출 정보 (존재할 경우에만 임상의 화면에 요약 노출)
+  guardianSubmission?: GuardianSubmission;
+
+  // 다수 업로드 영상 일괄 분석 데모 (존재할 경우에만 Phase0에 안내 및 상세 페이지 노출)
+  multiVideoReview?: MultiVideoSummary;
 }
 
 export interface DashboardMetrics {
