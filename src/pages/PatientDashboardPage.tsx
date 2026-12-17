@@ -1,3 +1,4 @@
+import { caseProgress } from '../data/caseProgress';
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useCaseContext } from '../context/CaseContext';
@@ -33,6 +34,8 @@ const PatientDashboardPage: React.FC = () => {
     );
   }
 
+  const { phase, finalized, waiting } = caseProgress(caseData);
+  const currentPath = `/cases/${caseData.id}/phase${phase}`;
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* 상단 헤더 & 뒤로가기 */}
@@ -51,7 +54,7 @@ const PatientDashboardPage: React.FC = () => {
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 caseData.status === 'completed' ? 'bg-gray-100 text-gray-700' : 'bg-gray-50 text-gray-600'
               }`}>
-                {caseData.status === 'completed' ? '검토 완료' : '검토 진행 중'}
+                {finalized ? '최종 확정' : waiting ? '검토 대기' : '검토 진행 중'}
               </span>
             </div>
             <p className="text-xs text-gray-500 mt-1">Case ID: {caseData.id}</p>
@@ -59,17 +62,14 @@ const PatientDashboardPage: React.FC = () => {
         </div>
 
         <Link
-          to={
-            caseData.guardianSubmission
-              ? `/cases/${caseData.id}/phase0`
-              : `/cases/${caseData.id}/phase${caseData.currentPhase}`
-          }
+          to={currentPath}
           className="px-5 py-2.5 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black flex items-center space-x-2 "
         >
-          <span>진단 분석 화면 진입 (Phase {caseData.guardianSubmission ? 0 : caseData.currentPhase})</span>
+          <span>진단 분석 화면 진입 (Phase {phase})</span>
           <ArrowRight size={16} />
         </Link>
       </div>
+
 
       {/* 상단 환자 요약 카드 */}
       <div className="bg-white rounded-xl border border-gray-300 p-6 ">
@@ -94,9 +94,9 @@ const PatientDashboardPage: React.FC = () => {
           <div className="pt-4 md:pt-0 md:pl-6">
             <div className="text-[10px] uppercase font-bold text-gray-500 mb-1">현재 진행 단계</div>
             <div className="text-sm font-bold text-gray-900">
-              Phase {caseData.currentPhase}: {
-                caseData.currentPhase === 1 ? '임상의 초기 판단' :
-                caseData.currentPhase === 2 ? 'AI 분석 검토' : '최종 판단'
+              Phase {phase}: {
+                phase === 0 ? '보호자 제공 정보 확인' : phase === 1 ? '임상의 초기 판단' :
+                phase === 2 ? 'AI 분석 검토' : '최종 판단'
               }
             </div>
             <div className="text-[10px] text-gray-500 mt-1">
@@ -131,20 +131,20 @@ const PatientDashboardPage: React.FC = () => {
             </p>
 
             <div className="space-y-3 mb-6">
-              <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg text-xs">
-                <span className="font-semibold text-gray-500">초기 판단</span>
+              <div className="flex justify-between items-center p-3 bg-green-50 border border-green-300 rounded-lg text-xs">
+                <span className="font-semibold text-green-700">초기 판단</span>
                 <span className={`font-bold ${caseData.initialAssessment ? 'text-gray-700' : 'text-gray-400'}`}>
                   {caseData.initialAssessment ? '완료' : '미작성'}
                 </span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg text-xs">
-                <span className="font-semibold text-gray-500">AI 검토</span>
-                <span className={`font-bold ${caseData.reviewAction ? 'text-gray-700' : 'text-gray-400'}`}>
+              <div className="flex justify-between items-center p-3 bg-blue-50 border border-blue-300 rounded-lg text-xs">
+                <span className="font-semibold text-blue-700">AI 검토</span>
+                <span className={`font-bold ${caseData.reviewAction ? 'rounded border border-green-300 bg-green-50 px-2 py-1 text-green-800' : 'text-gray-400'}`}>
                   {caseData.reviewAction ? caseData.reviewAction.action : '미검토'}
                 </span>
               </div>
-              <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg text-xs">
-                <span className="font-semibold text-gray-500">최종 판단</span>
+              <div className="flex justify-between items-center p-3 bg-green-50 border border-green-300 rounded-lg text-xs">
+                <span className="font-semibold text-green-700">최종 판단</span>
                 <span className={`font-bold ${caseData.finalDecision ? 'text-gray-700' : 'text-gray-400'}`}>
                   {caseData.finalDecision ? '확정됨' : '대기'}
                 </span>
@@ -153,16 +153,10 @@ const PatientDashboardPage: React.FC = () => {
           </div>
 
           <button
-            onClick={() =>
-              navigate(
-                caseData.guardianSubmission
-                  ? `/cases/${caseData.id}/phase0`
-                  : `/cases/${caseData.id}/phase${caseData.currentPhase}`
-              )
-            }
+            onClick={() => navigate(currentPath)}
             className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black "
           >
-            현재 단계로 이동 (Phase {caseData.guardianSubmission ? 0 : caseData.currentPhase})
+            현재 단계로 이동 (Phase {phase})
           </button>
         </div>
 

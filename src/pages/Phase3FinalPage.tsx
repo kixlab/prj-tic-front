@@ -1,6 +1,9 @@
+import { caseProgress } from '../data/caseProgress';
+import { reviewPatient, readReview, target, type Decision } from '../data/clinicianDemo';
+import { Scene } from './ClinicianDemo';
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useCaseContext } from '../context/CaseContext';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import { normalizeSecondary, useCaseContext } from '../context/CaseContext';
 import CaseHeader from '../components/layout/CaseHeader';
 import VideoPlayer from '../components/video/VideoPlayer';
 import { PrimaryTicClassification, SecondaryTicClassification, ConfidenceLevel } from '../types/cdss';
@@ -12,10 +15,42 @@ const Phase3FinalPage: React.FC = () => {
   const { getCase, updateCase } = useCaseContext();
   const caseData = getCase(caseId || '');
 
+  const seek = React.useRef<(seconds: number) => void>(() => {});
+  const patient = caseData && reviewPatient(caseData);
+  const review = patient
+    ? readReview(patient, caseData?.finalDecision?.eventReview)
+    : undefined;
+  const events = review && patient ? [
+    ...patient.events.map(({ id, seconds, timeStr, symptom }) => ({
+      id, seconds, timeStr, label: timeStr + ' · ' + symptom, evidence: [],
+    })),
+    ...review.added,
+  ].sort((a, b) => a.seconds - b.seconds) : [];
+  const group = (decision?: Decision) =>
+    events.filter(event => review?.decisions[event.id] === decision);
+  const tic = group('Tic');
+  const uncertain = group('Uncertain');
+  const excluded = group('Not Tic');
+  const pending = group();
+  const visible = events.filter(({ id }) =>
+    review?.decisions[id] === 'Tic' || review?.decisions[id] === 'Uncertain');
+  const eventList = (items: typeof events) => (
+    <ul className="mt-2 divide-y divide-gray-100">
+      {items.map(event => (
+        <li key={event.id}>
+          <button type="button" className="py-2 text-left text-xs font-bold text-blue-800 underline break-words"
+            onClick={() => seek.current(event.seconds)}>
+            {event.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   // 초기값 설정 (최종 판단 기록이 있으면 불러오고, 없으면 초기 판단 또는 AI 예측을 참고)
   const [form, setForm] = useState({
     primaryClassification: (caseData?.finalDecision?.primaryClassification || caseData?.initialAssessment?.primaryClassification || '틱') as PrimaryTicClassification,
-    secondaryClassification: (caseData?.finalDecision?.secondaryClassification?.[0] || caseData?.initialAssessment?.secondaryClassification?.[0] || '행동 틱') as SecondaryTicClassification,
+    secondaryClassification: (normalizeSecondary(caseData?.finalDecision?.secondaryClassification)?.[0] || normalizeSecondary(caseData?.initialAssessment?.secondaryClassification)?.[0] || '행동 틱') as SecondaryTicClassification,
     confidence: (caseData?.finalDecision?.confidence || caseData?.initialAssessment?.confidence || '중간') as ConfidenceLevel,
     evidence: caseData?.finalDecision?.evidence || caseData?.initialAssessment?.evidence || '',
     notes: caseData?.finalDecision?.notes || caseData?.initialAssessment?.notes || '',
@@ -31,6 +66,7 @@ const Phase3FinalPage: React.FC = () => {
       status: 'completed',
       currentPhase: 3,
       finalDecision: {
+        eventReview: review,
         primaryClassification: form.primaryClassification,
         secondaryClassification: secondary,
         classification: legacyClassification as any,
@@ -45,6 +81,8 @@ const Phase3FinalPage: React.FC = () => {
   };
 
   if (!caseData) return <div className="p-10 text-center">Case를 찾을 수 없습니다.</div>;
+  const { phase } = caseProgress(caseData);
+  if (phase < 3) return <Navigate replace to={`/cases/${caseData.id}/phase${phase}`} />;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -56,49 +94,76 @@ const Phase3FinalPage: React.FC = () => {
           <div className="bg-white p-5 rounded-2xl border border-gray-300 ">
             <h3 className="text-sm font-bold text-gray-900 mb-3">최종 확정 영상 검토</h3>
             <VideoPlayer
-              ticPoints={caseData.currentVideo.ticPoints}
+              ticPoints={review ? visible : caseData.currentVideo.ticPoints}
+              controlsRef={review ? seek : undefined}
+              placeholder={caseId === target ? seconds => <Scene time={seconds} /> : undefined}
+              reviewMarkers={review ? Object.fromEntries(visible.map(({ id }) => [
+                id, review.decisions[id] === 'Tic' ? 'bg-green-500 scale-150' : 'bg-yellow-400 scale-150',
+              ])) : undefined}
               duration={caseData.currentVideo.duration}
               showAI={true}
               youtubeId={caseData.currentVideo.youtubeId}
             />
           </div>
 
+          {review && (
+            <section className="rounded-2xl border border-gray-300 bg-white p-5 text-xs">
+              <h3 className="text-sm font-bold text-green-800">
+                <span className="text-green-500">●</span> 임상의가 틱으로 판단한 이벤트 ({tic.length})
+              </h3>
+              {tic.length ? eventList(tic) : <p className="py-3 text-gray-500">틱으로 판단한 이벤트가 없습니다.</p>}
+              {([
+                ['불확실', uncertain, 'text-yellow-700'],
+                ['틱 아님', excluded, 'text-gray-600'],
+                ['미판단', pending, 'text-gray-600'],
+              ] as const).map(([label, items, color]) => items.length > 0 && (
+                <details key={label} className="border-t pt-3 mt-3">
+                  <summary className={`cursor-pointer font-bold ${color}`}>
+                    {label === '불확실' && <span className="text-yellow-400">● </span>}
+                    {label} ({items.length})
+                  </summary>
+                  {eventList(items)}
+                </details>
+              ))}
+            </section>
+          )}
+
           {/* 이전 기록 요약 박스 */}
-          <div className="bg-white p-6 rounded-2xl border border-gray-300 space-y-4">
-            <h3 className="text-sm font-bold text-gray-900">검토 이력 요약 (Audit Trail)</h3>
+          <details open={!review} className="bg-white p-6 rounded-2xl border border-gray-300 space-y-4">
+            <summary className="cursor-pointer text-sm font-bold text-gray-900">검토 이력 요약</summary>
             <div className="grid grid-cols-2 gap-4 text-xs">
-              <div className="p-3 bg-gray-50 rounded-xl border border-gray-300">
-                <span className="text-gray-500 font-bold block mb-1">임상의 초기 판단</span>
+              <div className="p-3 bg-green-50 rounded-xl border border-green-300">
+                <span className="text-green-700 font-bold block mb-1">임상의 초기 판단</span>
                 <span className="font-bold text-gray-900">
                   {caseData.initialAssessment ? `${caseData.initialAssessment.primaryClassification} (${caseData.initialAssessment.confidence})` : '미작성'}
                 </span>
               </div>
-              <div className="p-3 bg-gray-50 rounded-xl border border-gray-300">
-                <span className="text-gray-500 font-bold block mb-1">AI 분석 예측</span>
+              <div className="p-3 bg-blue-50 rounded-xl border border-blue-300">
+                <span className="text-blue-700 font-bold block mb-1">AI 분석 예측</span>
                 <span className="font-bold text-gray-900">
                   {caseData.aiPrediction.classification} ({caseData.aiPrediction.confidencePercent}%)
                 </span>
               </div>
             </div>
-            <div className="p-3 bg-gray-100 rounded-xl border border-gray-300 text-xs">
-              <span className="text-gray-700 font-bold block mb-1">선택된 검토 작업 방식</span>
-              <span className="font-semibold text-gray-900">
+            <div className="p-3 bg-green-50 rounded-xl border border-green-300 text-xs">
+              <span className="text-green-700 font-bold block mb-1">선택된 검토 작업 방식</span>
+              <span className="font-semibold text-green-800">
                 {caseData.reviewAction?.action === 'confirm' ? 'AI 결과 확인 및 수용' :
                  caseData.reviewAction?.action === 'edit' ? 'AI 결과 수정 및 반영' :
                  caseData.reviewAction?.action === 'reject' ? 'AI 결과 거부 및 임상의 판단 우선' : '직접 확정'}
               </span>
             </div>
-          </div>
+          </details>
         </div>
 
         {/* Right: Final Decision Form */}
         <form
           onSubmit={handleSave}
-          className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between"
+          className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-lg font-bold text-gray-900">3단계: 최종 판단 및 기록 확정</h2>
+              <h2 className="text-lg font-bold text-green-800">3단계: 최종 판단 및 기록 확정</h2>
               <span className="text-[10px] font-bold bg-gray-900 text-white px-3 py-1 rounded-full">
                 최종 단계
               </span>
@@ -107,6 +172,23 @@ const Phase3FinalPage: React.FC = () => {
               초기 판단, AI 분석 결과, 검토 작업을 종합하여 최종 진단명을 확정하고 저장합니다.
             </p>
 
+            {review && (
+              <section className="mb-5 rounded-xl border border-green-200 bg-white p-4 text-xs">
+                <h3 className="mb-2 font-bold">2단계 검토 결과</h3>
+                <div className="flex flex-wrap gap-3 font-semibold">
+                  <span className="text-green-800">틱 {tic.length}건</span>
+                  <span className="text-yellow-800">불확실 {uncertain.length}건</span>
+                  <span>틱 아님 {excluded.length}건</span>
+                  <span>미판단 {pending.length}건</span>
+                </div>
+                {pending.length > 0 && (
+                  <button type="button" className="mt-3 text-blue-800 underline"
+                    onClick={() => navigate(`/cases/${caseId}/phase2`)}>
+                    2단계에서 미판단 이벤트 검토하기
+                  </button>
+                )}
+              </section>
+            )}
             <div className="space-y-6">
               {/* 1차 최종 분류 */}
               <div>

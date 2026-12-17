@@ -60,6 +60,7 @@ export interface ReviewAction {
 
 // 4. 임상의 최종 판단 (최종 저장 기록)
 export interface FinalDecision {
+  eventReview?: import('../data/clinicianDemo').Review;
   primaryClassification: PrimaryTicClassification;
   secondaryClassification?: SecondaryTicClassification[];
   classification?: TicClassification; // 이전 호환성
@@ -97,6 +98,7 @@ export interface GuardianSubmission {
   symptomInfo: GuardianSymptomInfo;
   uploadedFileName?: string;           // 장식용 — 실제 업로드는 수행하지 않음
   aiPredictionOriginal: AIPrediction;
+  memoDrafts?: Record<string, string>;
   guardianReview?: GuardianReview;
   submittedAt: string;
 }

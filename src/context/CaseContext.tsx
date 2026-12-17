@@ -1,6 +1,24 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { TicCase, ScheduleEvent, DashboardMetrics } from '../types/cdss';
+import { TicCase, ScheduleEvent, DashboardMetrics, SecondaryTicClassification } from '../types/cdss';
 import { INITIAL_CASES, INITIAL_SCHEDULES, DEMO_MULTI_VIDEO_CASE } from '../data/mockCases';
+
+export function normalizeSecondary(value?: SecondaryTicClassification | SecondaryTicClassification[]) {
+  if (Array.isArray(value)) return value;
+  return value?.trim() ? [value] : undefined;
+}
+
+// 구버전 문자열은 읽어 온 객체에서만 변환하고 저장소에는 쓰지 않는다.
+function readCases(saved: string): TicCase[] {
+  const cases: TicCase[] = JSON.parse(saved);
+  for (const item of cases) {
+    for (const assessment of [item.initialAssessment, item.finalDecision]) {
+      if (assessment && typeof assessment.secondaryClassification === 'string') {
+        assessment.secondaryClassification = normalizeSecondary(assessment.secondaryClassification);
+      }
+    }
+  }
+  return cases;
+}
 
 interface CaseContextType {
   cases: TicCase[];
@@ -20,13 +38,15 @@ const CaseContext = createContext<CaseContextType | undefined>(undefined);
 export const CaseProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [cases, setCases] = useState<TicCase[]>(() => {
     const saved = localStorage.getItem('TIC_ASSIST_CASES_V2');
-    const base: TicCase[] = saved ? JSON.parse(saved) : INITIAL_CASES;
-    // Multi-video Review 데모 케이스(C-G83548)는 기존에 저장된 localStorage 상태와 무관하게
-    // 항상 열람 가능해야 하므로, 없을 때만 보강한다. 다른 케이스는 전혀 건드리지 않는다.
-    if (!base.some((c) => c.id === DEMO_MULTI_VIDEO_CASE.id)) {
-      return [DEMO_MULTI_VIDEO_CASE, ...base];
-    }
-    return base;
+    const base: TicCase[] = saved ? readCases(saved) : INITIAL_CASES;
+    const demo = DEMO_MULTI_VIDEO_CASE;
+    const stored = base.find(c => c.id === demo.id && c.patientId === demo.patientId &&
+      c.patientName === demo.patientName && c.guardianSubmission?.symptomInfo?.childName === demo.patientName);
+    const restored = stored ? {
+      ...stored,
+      multiVideoReview: stored.multiVideoReview?.videos?.length === 10 ? stored.multiVideoReview : demo.multiVideoReview,
+    } : demo;
+    return [restored, ...base.filter(c => c.id !== demo.id)];
   });
 
   const [schedules, setSchedules] = useState<ScheduleEvent[]>(() => {
@@ -35,6 +55,13 @@ export const CaseProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   const saveCases = (newCases: TicCase[]) => {
+    // 동일 ID의 기존 기록은 최초 저장 전에 별도 보존한다.
+    const backupKey = 'TIC_ASSIST_CASES_V2:C-G83548:original';
+    if (!localStorage.getItem(backupKey)) {
+      const saved = localStorage.getItem('TIC_ASSIST_CASES_V2');
+      const originals = saved && (JSON.parse(saved) as TicCase[]).filter(c => c.id === DEMO_MULTI_VIDEO_CASE.id);
+      if (originals?.length) localStorage.setItem(backupKey, JSON.stringify(originals));
+    }
     localStorage.setItem('TIC_ASSIST_CASES_V2', JSON.stringify(newCases));
     setCases(newCases);
   };

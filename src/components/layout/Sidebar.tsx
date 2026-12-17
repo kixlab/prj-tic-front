@@ -6,7 +6,7 @@ const Sidebar: React.FC = () => {
   const location = useLocation();
   const items = [
     { label: '대시보드', path: '/', icon: Activity },
-    { label: '환자 / Case 목록', path: '/cases', icon: Users },
+    { label: '임상의 인터뷰', path: '/cases', icon: Users },
     { label: '보호자 인터뷰', path: '/guardian-interview', icon: Baby },
     { label: 'Interview 워크플로우', path: '/interview/cases', icon: MessageSquareText },
     { label: '설정', path: '/settings', icon: Settings },

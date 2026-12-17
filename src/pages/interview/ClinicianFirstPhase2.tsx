@@ -140,13 +140,13 @@ const ClinicianFirstPhase2: React.FC = () => {
             />
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border-2 border-gray-300 relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-gray-900 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
+          <div className="bg-blue-50 p-6 rounded-2xl border-2 border-blue-300 relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-blue-700 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
               AI 분석 결과
             </div>
             <div className="flex items-center space-x-2 mb-4">
-              <Bot size={18} className="text-gray-900" />
-              <h3 className="text-sm font-bold text-gray-900">B. AI 분석 및 근거 확인</h3>
+              <Bot size={18} className="text-blue-800" />
+              <h3 className="text-sm font-bold text-blue-800">B. AI 분석 및 근거 확인</h3>
             </div>
 
             <div className="bg-gray-50 border border-gray-300 rounded-xl p-3 mb-4">
@@ -158,17 +158,17 @@ const ClinicianFirstPhase2: React.FC = () => {
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-4 p-3 bg-gray-50 rounded-xl">
                 <div>
-                  <span className="text-gray-500 font-bold block mb-1">AI 예측 분류</span>
+                  <span className="text-blue-700 font-bold block mb-1">AI 예측 분류</span>
                   <span className="text-sm font-extrabold text-gray-900">{aiPrediction.classification}</span>
                 </div>
                 <div>
-                  <span className="text-gray-500 font-bold block mb-1">안면 탐지 정확도</span>
+                  <span className="text-blue-700 font-bold block mb-1">안면 탐지 정확도</span>
                   <span className="text-sm font-extrabold text-gray-900">{aiPrediction.faceDetectionPercent}%</span>
                 </div>
               </div>
 
               <div>
-                <span className="text-gray-500 font-bold block mb-1.5">AI 주요 탐지 증거</span>
+                <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거</span>
                 <ul className="space-y-1.5 pl-2">
                   {aiPrediction.summaryEvidence.map((ev, i) => (
                     <li key={i} className="flex items-center text-gray-900">
@@ -181,7 +181,7 @@ const ClinicianFirstPhase2: React.FC = () => {
 
               {aiPrediction.ticPoints.length > 0 && (
                 <div>
-                  <span className="text-gray-500 font-bold block mb-1.5">타임라인별 AI 감지 포인트</span>
+                  <span className="text-blue-700 font-bold block mb-1.5">타임라인별 AI 감지 포인트</span>
                   <div className="space-y-2">
                     {aiPrediction.ticPoints.map(p => (
                       <div key={p.id} className="p-2.5 bg-gray-50 rounded-lg border border-gray-300">
@@ -198,10 +198,10 @@ const ClinicianFirstPhase2: React.FC = () => {
 
         {/* Right: Initial Assessment & Review Action */}
         <div className="space-y-6 flex flex-col justify-between">
-          <div className="bg-white p-6 rounded-2xl border border-gray-300 ">
+          <div className="bg-green-50 p-6 rounded-2xl border border-green-300 ">
             <div className="flex items-center space-x-2 mb-4">
-              <User size={18} className="text-gray-900" />
-              <h3 className="text-sm font-bold text-gray-900">A. 임상의 초기 판단 기록 (원본 보존)</h3>
+              <User size={18} className="text-green-800" />
+              <h3 className="text-sm font-bold text-green-800">A. 임상의 초기 판단 기록 (원본 보존)</h3>
             </div>
             <div className="space-y-3 text-xs bg-gray-50 p-4 rounded-xl border border-gray-300">
               <div className="flex justify-between">
@@ -221,10 +221,10 @@ const ClinicianFirstPhase2: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border-2 border-gray-900 ">
+          <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 ">
             <div className="flex items-center space-x-2 mb-2">
-              <CheckCircle2 size={18} className="text-gray-900" />
-              <h3 className="text-sm font-bold text-gray-900">C. 검토 작업 선택</h3>
+              <CheckCircle2 size={18} className="text-green-800" />
+              <h3 className="text-sm font-bold text-green-800">C. 검토 작업 선택</h3>
             </div>
             <p className="text-xs text-gray-500 mb-6">AI 분석 결과를 검토한 후 아래 액션 중 하나를 선택하세요.</p>
 

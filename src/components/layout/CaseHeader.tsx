@@ -1,3 +1,4 @@
+import { caseProgress } from '../../data/caseProgress';
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, Info, History, Video, CheckCircle, Clock } from 'lucide-react';
@@ -15,6 +16,7 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
 
   if (!caseData) return null;
 
+  const progress = caseProgress(caseData);
   const isDetailPage = phase === 'compare' || phase === 'videos';
 
   const steps = [
@@ -83,7 +85,7 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
         </div>
         {isDetailPage && (
           <button
-            onClick={() => navigate(`/cases/${caseId}/phase${caseData.currentPhase}`)}
+            onClick={() => navigate(`/cases/${caseId}/phase${progress.phase}`)}
             className="px-4 py-2 bg-gray-900 text-white text-xs font-bold rounded-lg hover:bg-black "
           >
             검토 화면으로 돌아가기
@@ -96,13 +98,16 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
         <div className="grid grid-cols-4 gap-3">
           {steps.map((step) => {
             const isCurrent = phase === step.num;
-            const isCompleted = caseData.currentPhase > step.num || caseData.status === 'completed';
+            const isCompleted = progress.phase > step.num || progress.finalized;
 
             return (
               <div
                 key={step.num}
-                onClick={() => navigate(`/cases/${caseId}/${step.path}`)}
-                className={`p-3.5 rounded-xl border-2 cursor-pointer flex items-center justify-between ${
+                aria-disabled={step.num >= 2 && step.num > progress.phase}
+                onClick={() => {
+                  if (step.num < 2 || step.num <= progress.phase) navigate(`/cases/${caseId}/${step.path}`);
+                }}
+                className={`p-3.5 rounded-xl border-2 cursor-pointer aria-disabled:cursor-not-allowed flex items-center justify-between ${
                   isCurrent
                     ? 'bg-white border-gray-900 ring-2 ring-gray-900/10'
                     : isCompleted

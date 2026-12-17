@@ -136,13 +136,13 @@ const VideoComparePage: React.FC = () => {
           </div>
 
           <VideoPlayer
-            ticPoints={caseData.currentVideo.ticPoints}
+            ticPoints={caseData.initialAssessment ? caseData.currentVideo.ticPoints : []}
             duration={caseData.currentVideo.duration}
             showAI={true}
             youtubeId={caseData.currentVideo.youtubeId}
           />
 
-          <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-300">
+          {caseData.initialAssessment && <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-300">
             <div className="text-xs font-bold text-gray-900 mb-1">관찰된 틱 포인트 ({caseData.currentVideo.ticPoints.length}건)</div>
             <ul className="text-xs text-gray-500 space-y-1">
               {caseData.currentVideo.ticPoints.map((tp, idx) => (
@@ -152,7 +152,7 @@ const VideoComparePage: React.FC = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
       </div>
 

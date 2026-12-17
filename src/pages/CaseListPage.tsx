@@ -1,8 +1,11 @@
+import ReviewOverview from './ReviewOverview';
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCaseContext } from '../context/CaseContext';
 import { Search, Filter, Plus, Calendar, ChevronRight, MoreVertical } from 'lucide-react';
 import { TicCase } from '../types/cdss';
+
+const hiddenCaseIds = new Set(['C-G17716', 'C-G10843', 'C-G28264', 'C-G38343', 'C-G98658']);
 
 const CaseListView: React.FC = () => {
   const { cases, addCase } = useCaseContext();
@@ -16,17 +19,26 @@ const CaseListView: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
 
   // 필터링 및 검색 로직
-  const filteredCases = cases.filter(c => {
-    const matchesSearch = c.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         c.patientName.includes(searchTerm);
-    const matchesStatus = filterStatus === 'all' || c.status === filterStatus;
-    return matchesSearch && matchesStatus;
-  }).sort((a, b) => {
+  const registeredCases = cases.filter(c => isInterviewMode || !hiddenCaseIds.has(c.id)).sort((a, b) => {
     // 미완료 Case 우선, 그 다음 최신순
     if (a.status !== 'completed' && b.status === 'completed') return -1;
     if (a.status === 'completed' && b.status !== 'completed') return 1;
     return (b.updatedAt || b.visitDate).localeCompare(a.updatedAt || a.visitDate);
   });
+
+  const filteredCases = registeredCases.filter(c => {
+    const matchesSearch = c.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         c.patientName.includes(searchTerm);
+    const matchesStatus = filterStatus === 'all' || c.status === filterStatus;
+    return matchesSearch && matchesStatus;
+  });
+
+  if (!isInterviewMode) return (
+    <>
+      <ReviewOverview cases={registeredCases} onAdd={() => setShowAddModal(true)} />
+      {showAddModal && <PatientAddModal onClose={() => setShowAddModal(false)} />}
+    </>
+  );
 
   return (
     <div className="space-y-6">

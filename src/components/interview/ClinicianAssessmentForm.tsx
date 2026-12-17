@@ -20,9 +20,9 @@ export const ClinicianAssessmentForm: React.FC<ClinicianAssessmentFormProps> = (
   readOnly = false,
 }) => {
   return (
-    <div className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between relative overflow-hidden">
+    <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between relative overflow-hidden">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">{title}</h2>
+        <h2 className="text-lg font-bold text-green-800 mb-1">{title}</h2>
         <p className="text-xs text-gray-500 mb-6">{description}</p>
 
         <div className="space-y-6">

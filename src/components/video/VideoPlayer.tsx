@@ -10,8 +10,13 @@ declare global {
 }
 
 interface VideoPlayerProps {
+  controlsRef?: React.MutableRefObject<(seconds: number) => void>;
+  onPosition?: (seconds: number) => void;
+  placeholder?: (seconds: number) => React.ReactNode;
   ticPoints: TicPoint[];
   duration: number;
+  reviewMarkers?: Record<string, string>;
+  pointActions?: React.ReactNode;
   showAI?: boolean;
   youtubeId?: string;
   initialFocusSeconds?: number;
@@ -19,13 +24,17 @@ interface VideoPlayerProps {
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
+  controlsRef, onPosition, placeholder,
   ticPoints,
   duration: initialDuration,
+  pointActions,
+  reviewMarkers,
   showAI = false,
   youtubeId,
   initialFocusSeconds,
   onActivePointChange,
 }) => {
+  const [checkedPoints, setCheckedPoints] = useState<Record<string, boolean>>({});
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(initialFocusSeconds ?? 0);
   const [duration, setDuration] = useState(initialDuration);
@@ -213,6 +222,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (controlsRef) controlsRef.current = jumpToPoint;
+    onPosition?.(currentTime);
+  }, [controlsRef, jumpToPoint, currentTime, onPosition]);
+
   return (
     <div className="flex flex-col space-y-4">
       {/* 메인 영상 컨테이너 */}
@@ -225,7 +239,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <div className="absolute inset-0 w-full h-full pointer-events-none">
             <div id={elementIdRef.current} className="w-full h-full" />
           </div>
-        ) : (
+        ) : placeholder ? placeholder(currentTime) : (
           <div className="absolute inset-0 bg-gray-800 flex flex-col items-center justify-center text-white/20">
             <Video size={80} strokeWidth={1} />
             <span className="mt-4 text-sm font-medium tracking-widest uppercase">
@@ -280,7 +294,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <div
                 key={p.id}
                 className={`absolute w-2 h-2 rounded-full cursor-pointer border border-white transform -translate-y-1/2 top-1/2 ${
-                  selectedPointId === p.id ? 'bg-white scale-150' : 'bg-gray-900'
+                  reviewMarkers ? reviewMarkers[p.id] : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-500 scale-150' : selectedPointId === p.id ? 'bg-white scale-150' : 'bg-gray-900'
                 }`}
                 style={{ left: `${(p.seconds / duration) * 100}%` }}
                 title={p.label}
@@ -310,21 +324,36 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       </div>
 
       {/* 틱 포인트 퀵 네비게이션 버튼 */}
-      <div className="flex items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
-        {ticPoints.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => jumpToPoint(p.seconds)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border ${
-              selectedPointId === p.id
-                ? 'bg-gray-900 text-white border-gray-900'
-                : 'bg-white text-gray-500 border-gray-300 hover:border-gray-900'
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      {!reviewMarkers && <div className={pointActions ? 'flex items-center gap-3 pb-1' : undefined}>
+        <div className="flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
+          {ticPoints.map((p) => (
+            <div
+              key={p.id}
+              className={`flex shrink-0 items-stretch rounded-lg border text-xs font-bold whitespace-nowrap ${
+                controlsRef && p.id.startsWith('doctor-') ? 'bg-green-50 border-green-500 text-green-900' : checkedPoints[p.id]
+                  ? 'bg-blue-50 border-blue-500 text-blue-800'
+                  : 'bg-white border-gray-300 text-gray-600 hover:border-gray-500'
+              }`}
+            >
+              <label className="flex cursor-pointer items-center py-2.5 pl-3 pr-2">
+                <input
+                  type="checkbox"
+                  aria-label={`${p.label} 확인`}
+                  className="h-5 w-5 cursor-pointer accent-blue-600"
+                  checked={!!checkedPoints[p.id]}
+                  onChange={() => setCheckedPoints(prev => ({ ...prev, [p.id]: !prev[p.id] }))}
+                />
+              </label>
+              <button type="button" aria-current={selectedPointId === p.id ? 'time' : undefined}
+                onClick={() => jumpToPoint(p.seconds)}
+                className="pr-3 hover:underline aria-[current=time]:underline underline-offset-4">
+                {p.label}
+              </button>
+            </div>
+          ))}
+        </div>
+        {pointActions}
+      </div>}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useCaseContext } from '../context/CaseContext';
+import { normalizeSecondary, useCaseContext } from '../context/CaseContext';
 import CaseHeader from '../components/layout/CaseHeader';
 import VideoPlayer from '../components/video/VideoPlayer';
 import { PrimaryTicClassification, SecondaryTicClassification, ConfidenceLevel } from '../types/cdss';
@@ -10,12 +10,11 @@ const Phase1InitialPage: React.FC = () => {
   const navigate = useNavigate();
   const { getCase, updateCase } = useCaseContext();
   const caseData = getCase(caseId || '');
+  const secondaryTypes = normalizeSecondary(caseData?.initialAssessment?.secondaryClassification);
 
   const [form, setForm] = useState({
     primaryClassification: (caseData?.initialAssessment?.primaryClassification || '틱') as PrimaryTicClassification,
-    secondaryClassification: (caseData?.initialAssessment?.secondaryClassification?.length
-      ? caseData.initialAssessment.secondaryClassification
-      : ['행동 틱']) as SecondaryTicClassification[],
+    secondaryClassification: secondaryTypes?.length ? secondaryTypes : ['행동 틱'] as SecondaryTicClassification[],
     confidence: (caseData?.initialAssessment?.confidence || '중간') as ConfidenceLevel,
     evidence: caseData?.initialAssessment?.evidence || '',
     notes: caseData?.initialAssessment?.notes || '',
@@ -68,7 +67,7 @@ const Phase1InitialPage: React.FC = () => {
             <span className="text-xs text-gray-500 font-medium">AI 오버레이 비활성화 상태</span>
           </div>
           <VideoPlayer
-            ticPoints={caseData.currentVideo.ticPoints}
+            ticPoints={[]}
             duration={caseData.currentVideo.duration}
             showAI={false}
             youtubeId={caseData.currentVideo.youtubeId}
@@ -78,7 +77,7 @@ const Phase1InitialPage: React.FC = () => {
         {/* Right: Initial Form with highlighted box */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between relative overflow-hidden"
+          className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between relative overflow-hidden"
         >
           {/* 상단 현재 단계 안내 태그 */}
           <div className="absolute top-0 right-0 bg-gray-900 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
@@ -86,7 +85,7 @@ const Phase1InitialPage: React.FC = () => {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold text-gray-900 mb-1">임상의 초기 판단 작성</h2>
+            <h2 className="text-lg font-bold text-green-800 mb-1">임상의 초기 판단 작성</h2>
             <p className="text-xs text-gray-500 mb-6">
               AI 예측 결과를 확인하기 전, 의료진의 순수한 임상적 판단을 작성하여 영구 보존합니다.
             </p>

@@ -14,12 +14,13 @@ const SYMPTOM_FIELDS: { key: string; label: string }[] = [
 
 interface GuardianSubmissionDetailsProps {
   caseData: TicCase;
+  showAnalysis?: boolean;
 }
 
 // 보호자가 제출한 증상 정보 / 원본 영상 / AI 최초 분석 결과 / 보호자 최종 검토 결과를
 // 보여주는 공용 표시 컴포넌트. ClinicianInterviewDetailPage와 Phase0GuardianReviewPage가
 // 동일한 내용을 각자의 화면 구조(헤더/CTA 버튼)에 맞춰 재사용한다.
-const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ caseData }) => {
+const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ caseData, showAnalysis = true }) => {
   const navigate = useNavigate();
   const submission = caseData.guardianSubmission;
   if (!submission) return null;
@@ -49,18 +50,18 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
       </div>
 
       {/* 2 & 3. 원본 증상 영상 + AI 최초 분석 결과/타임라인 */}
-      <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
-        <h3 className="text-sm font-bold text-gray-900">2-3. 원본 증상 영상 및 AI 최초 분석 결과</h3>
+      <div className="bg-blue-50 border border-blue-300 rounded-2xl p-6 space-y-4">
+        <h3 className="text-sm font-bold text-blue-800">{showAnalysis ? '2-3. 원본 증상 영상 및 AI 최초 분석 결과' : '2. 원본 증상 영상'}</h3>
         <VideoPlayer
-          ticPoints={submission.aiPredictionOriginal.ticPoints}
+          ticPoints={showAnalysis ? submission.aiPredictionOriginal.ticPoints : []}
           duration={caseData.currentVideo.duration}
-          showAI={true}
+          showAI={showAnalysis}
           youtubeId={caseData.currentVideo.youtubeId}
         />
-        <div className="text-xs text-gray-600">
+        {showAnalysis && <div className="text-xs text-gray-600">
           AI 예측 분류: <span className="font-bold text-gray-900">{submission.aiPredictionOriginal.classification}</span>
           {' · '}신뢰도 {submission.aiPredictionOriginal.confidencePercent}%
-        </div>
+        </div>}
 
         {multiVideo && (
           <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-300 rounded-xl">
@@ -82,7 +83,7 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
       </div>
 
       {/* 4 & 5. 보호자 최종 검토 결과 + 전체 동의/의견 */}
-      <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
+      {showAnalysis && <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
         <h3 className="text-sm font-bold text-gray-900">4-5. 보호자 최종 검토 결과 및 전체 동의 여부</h3>
         {submission.guardianReview ? (
           <>
@@ -109,7 +110,7 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
         ) : (
           <p className="text-xs text-gray-500">보호자가 아직 AI 분석 결과를 검토하지 않았습니다.</p>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

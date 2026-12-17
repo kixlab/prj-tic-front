@@ -81,14 +81,14 @@ const ClinicianFirstPhase1: React.FC = () => {
         {/* Right: Initial Form */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between relative overflow-hidden"
+          className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between relative overflow-hidden"
         >
           <div className="absolute top-0 right-0 bg-gray-900 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
             1단계: 임상의 초기 판단 (AI 비공개)
           </div>
 
           <div>
-            <h2 className="text-lg font-bold text-gray-900 mb-1">임상의 초기 판단 작성</h2>
+            <h2 className="text-lg font-bold text-green-800 mb-1">임상의 초기 판단 작성</h2>
             <p className="text-xs text-gray-500 mb-6">
               AI 예측 결과를 확인하기 전, 의료진의 순수한 임상적 판단을 구조화하여 기록합니다.
             </p>

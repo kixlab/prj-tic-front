@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useCaseContext } from '../../context/CaseContext';
+import { useGuardianInterviewCase } from './useGuardianInterviewCase';
 import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
 import VideoPlayer from '../../components/video/VideoPlayer';
 import { GuardianPointReview, TicPoint } from '../../types/cdss';
@@ -10,17 +10,18 @@ type CandidateStatus = GuardianPointReview['status'];
 const GuardianCandidatesPage: React.FC = () => {
   const { caseId } = useParams();
   const navigate = useNavigate();
-  const { getCase, updateCase } = useCaseContext();
-  const caseData = getCase(caseId || '');
+  const { caseData, saveCase } = useGuardianInterviewCase(caseId);
   const prediction = caseData?.guardianSubmission?.aiPredictionOriginal;
   const existingPointReviews = caseData?.guardianSubmission?.guardianReview?.pointReviews;
 
+  const [mode, setMode] = useState<'A' | 'B'>('A');
+  const [savedPoint, setSavedPoint] = useState<string>();
   const [decisions, setDecisions] = useState<Record<string, { status: CandidateStatus; note: string }>>(
     () =>
       Object.fromEntries(
         (prediction?.ticPoints || []).map((p) => {
           const existing = existingPointReviews?.find((r) => r.pointId === p.id);
-          return [p.id, { status: existing?.status || ('확정' as CandidateStatus), note: existing?.note || '' }];
+          return [p.id, { status: existing?.status || ('확정' as CandidateStatus), note: caseData?.guardianSubmission?.memoDrafts?.[p.id] ?? existing?.note ?? '' }];
         })
       )
   );
@@ -40,6 +41,17 @@ const GuardianCandidatesPage: React.FC = () => {
   const setNote = (id: string, note: string) =>
     setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], note } }));
 
+  const saveMemo = (id: string) => {
+    const submission = caseData.guardianSubmission!;
+    saveCase({
+      guardianSubmission: {
+        ...submission,
+        memoDrafts: { ...submission.memoDrafts, [id]: decisions[id]?.note ?? '' },
+      },
+    });
+    setSavedPoint(id);
+  };
+
   const handleNext = () => {
     const pointReviews: GuardianPointReview[] = prediction.ticPoints.map((p) => ({
       pointId: p.id,
@@ -57,9 +69,10 @@ const GuardianCandidatesPage: React.FC = () => {
         return p;
       });
 
-    updateCase(caseId!, {
+    saveCase({
       guardianSubmission: {
         ...caseData.guardianSubmission!,
+        memoDrafts: undefined,
         guardianReview: {
           confirmedTicPoints,
           pointReviews,
@@ -88,7 +101,17 @@ const GuardianCandidatesPage: React.FC = () => {
         <VideoPlayer
           ticPoints={prediction.ticPoints}
           duration={caseData.currentVideo.duration}
-          showAI={true}
+          showAI={mode === 'B'}
+          pointActions={
+            <div role="group" aria-label="정보 표시 방식" className="ml-auto flex shrink-0 gap-2 pb-1">
+              {(['A', 'B'] as const).map(option => (
+                <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}
+                  className="h-[42px] w-[42px] rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-600 hover:border-gray-500 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white">
+                  {option}
+                </button>
+              ))}
+            </div>
+          }
           youtubeId={caseData.currentVideo.youtubeId}
           initialFocusSeconds={prediction.ticPoints[0]?.seconds}
           onActivePointChange={(point) => {
@@ -98,30 +121,38 @@ const GuardianCandidatesPage: React.FC = () => {
 
         {activePoint && (
           <>
-            {/* 2. 선택된 후보의 AI 탐지 결과 */}
-            <div className="grid grid-cols-2 gap-4 p-3 bg-gray-50 rounded-xl text-xs">
-              <div>
-                <span className="text-gray-500 font-bold block mb-1">AI 예측 분류</span>
-                <span className="text-sm font-extrabold text-gray-900">{prediction.classification}</span>
+            {mode === 'A' ? (
+              <div className="space-y-1 rounded-xl border border-blue-300 bg-blue-50 p-3 text-sm">
+                <h3 className="font-bold text-blue-700">영상 검토</h3>
+                <p>이 영상에서 확인된 이벤트는 의료진의 검토를 위해 표시되었습니다.</p>
               </div>
-              <div>
-                <span className="text-gray-500 font-bold block mb-1">안면 탐지 정확도</span>
-                <span className="text-sm font-extrabold text-gray-900">
-                  {activePoint.detectionBox?.label || '측정값 없음'}
-                </span>
-              </div>
-            </div>
-            <div className="text-xs">
-              <span className="text-gray-500 font-bold block mb-1.5">AI 주요 탐지 증거 ({activePoint.label})</span>
-              <ul className="space-y-1 pl-2">
-                {activePoint.evidence.map((ev, i) => (
-                  <li key={i} className="flex items-center text-gray-900">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-900 mr-2" />
-                    {ev}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-4 p-3 bg-blue-50 border border-blue-300 rounded-xl text-xs">
+                  <div>
+                    <span className="text-blue-700 font-bold block mb-1">AI 예측 분류</span>
+                    <span className="text-sm font-extrabold text-gray-900">{prediction.classification}</span>
+                  </div>
+                  <div>
+                    <span className="text-blue-700 font-bold block mb-1">안면 탐지 정확도</span>
+                    <span className="text-sm font-extrabold text-gray-900">
+                      {activePoint.detectionBox?.label || '측정값 없음'}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs">
+                  <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거 ({activePoint.label})</span>
+                  <ul className="space-y-1 pl-2">
+                    {activePoint.evidence.map((ev, i) => (
+                      <li key={i} className="flex items-center text-gray-900">
+                        <span className="w-1.5 h-1.5 rounded-full bg-gray-900 mr-2" />
+                        {ev}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
 
             {/* 3. 선택된 후보의 보호자 검토 영역 */}
             <div className="pt-3 border-t border-gray-300 space-y-3">
@@ -147,8 +178,20 @@ const GuardianCandidatesPage: React.FC = () => {
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900 h-16"
                 placeholder="이 후보에 대한 검토 메모를 입력해주세요. (예: 실제와 다른 점, 추가로 전달할 내용 등)"
                 value={d?.note || ''}
-                onChange={(e) => setNote(activePoint.id, e.target.value)}
+                onChange={(e) => {
+                  setSavedPoint(undefined);
+                  setNote(activePoint.id, e.target.value);
+                }}
               />
+              <div className="flex items-center justify-end gap-3">
+                <span role="status" className="text-xs text-gray-700">
+                  {savedPoint === activePoint.id && 'Memo saved'}
+                </span>
+                <button type="button" onClick={() => saveMemo(activePoint.id)}
+                  className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-black">
+                  Save Memo
+                </button>
+              </div>
             </div>
           </>
         )}

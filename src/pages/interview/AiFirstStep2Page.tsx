@@ -76,8 +76,8 @@ const AiFirstStep2Page: React.FC = () => {
       </div>
 
       {/* 1단계 검토 요약 참조 박스 */}
-      <div className="bg-gray-50 rounded-2xl border border-gray-300 p-6 space-y-4">
-        <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
+      <div className="bg-green-50 rounded-2xl border border-green-300 p-6 space-y-4">
+        <h3 className="text-sm font-bold text-green-800 flex items-center space-x-2">
           <MessageSquareText size={16} className="text-gray-600" />
           <span>1단계 검토 요약 (참조용)</span>
         </h3>
@@ -127,10 +127,10 @@ const AiFirstStep2Page: React.FC = () => {
         </div>
 
         {/* 우: 최종 판단 */}
-        <div className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between">
+        <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-lg font-bold text-gray-900">최종 임상 판단 작성</h2>
+              <h2 className="text-lg font-bold text-green-800">최종 임상 판단 작성</h2>
               {session.overallAgreement === 'agree' && <span className="bg-gray-900 text-white text-[10px] font-bold px-2 py-0.5 rounded">AI 결과 확인됨</span>}
               {isPartial && <span className="bg-gray-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">AI 결과 부분 수정됨</span>}
               {isRejected && <span className="bg-gray-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">AI 결과 거부됨</span>}

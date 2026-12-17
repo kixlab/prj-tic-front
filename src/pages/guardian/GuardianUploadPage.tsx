@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useCaseContext } from '../../context/CaseContext';
+import { useGuardianInterviewCase } from './useGuardianInterviewCase';
+import { RecordingGuide, RecordingQuestions } from '../../components/guardian/InterviewPrompts';
 import { createDemoVideo, createDemoAiPrediction } from '../../data/guardianDemo';
 import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
 import { UploadCloud, FileVideo } from 'lucide-react';
@@ -8,8 +9,7 @@ import { UploadCloud, FileVideo } from 'lucide-react';
 const GuardianUploadPage: React.FC = () => {
   const { caseId } = useParams();
   const navigate = useNavigate();
-  const { getCase, updateCase } = useCaseContext();
-  const caseData = getCase(caseId || '');
+  const { caseData, saveCase } = useGuardianInterviewCase(caseId);
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -28,7 +28,7 @@ const GuardianUploadPage: React.FC = () => {
     const demoVideo = createDemoVideo(`${caseData.patientName} 증상 영상 (시연용 샘플로 대체)`);
     const demoPrediction = createDemoAiPrediction();
 
-    updateCase(caseId!, {
+    saveCase({
       currentVideo: demoVideo,
       guardianSubmission: {
         ...caseData.guardianSubmission!,
@@ -47,6 +47,10 @@ const GuardianUploadPage: React.FC = () => {
         title="증상 영상 업로드"
         description="아동의 증상이 나타나는 영상을 업로드해주세요."
       />
+
+      <RecordingGuide />
+
+      <RecordingQuestions key={caseData.id} caseId={caseData.id} />
 
       <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
         <label className="flex flex-col items-center justify-center border border-dashed border-gray-400 rounded-xl p-8 cursor-pointer hover:bg-gray-50">

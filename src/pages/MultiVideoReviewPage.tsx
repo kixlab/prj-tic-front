@@ -44,6 +44,21 @@ const MultiVideoReviewPage: React.FC = () => {
     );
   }
 
+  if (!caseData.initialAssessment) return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <CaseHeader phase="videos" />
+      <h2 className="font-bold">보호자 제출 영상 {multiVideo.videos.length}개</h2>
+      <p className="text-sm text-gray-600">초기 판단을 제출하면 영상별 AI 분석 결과를 확인할 수 있습니다.</p>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {multiVideo.videos.map(video => (
+          <li key={video.id} className="rounded-xl border bg-white p-4 text-sm">
+            {video.label} · {video.uploadedAt} · {video.duration}초
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   const top4 = [...multiVideo.videos]
     .sort((a, b) => b.observationCount - a.observationCount)
     .slice(0, 4);
@@ -67,8 +82,8 @@ const MultiVideoReviewPage: React.FC = () => {
       </div>
 
       {/* A. 전체 AI 분석 요약 */}
-      <div className="bg-white border border-gray-300 rounded-2xl p-6">
-        <h3 className="text-sm font-bold text-gray-900 mb-5">전체 AI 분석 요약</h3>
+      <div className="bg-blue-50 border border-blue-300 rounded-2xl p-6">
+        <h3 className="text-sm font-bold text-blue-800 mb-5">전체 AI 분석 요약</h3>
         <div className="grid grid-cols-3 gap-6">
           <div>
             <div className="text-3xl font-bold text-gray-900">{multiVideo.videos.length}</div>

@@ -69,10 +69,10 @@ const ClinicianFirstPhase3: React.FC = () => {
           />
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border-2 border-gray-900 flex flex-col justify-between">
+        <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-lg font-bold text-gray-900">최종 임상 판단 작성</h2>
+              <h2 className="text-lg font-bold text-green-800">최종 임상 판단 작성</h2>
               {isReadonly && <span className="bg-gray-900 text-white text-[10px] font-bold px-2 py-0.5 rounded">AI 결과 확인 (읽기 전용)</span>}
               {isRejected && <span className="bg-gray-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">AI 결과 거부됨</span>}
             </div>

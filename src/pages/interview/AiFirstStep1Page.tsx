@@ -129,9 +129,9 @@ const AiFirstStep1Page: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* 좌: 영상 + AI 분석 결과 */}
-        <div className="bg-white rounded-2xl border border-gray-300 p-5 space-y-4">
+        <div className="bg-blue-50 rounded-2xl border border-blue-300 p-5 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-300">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center">
+            <h3 className="text-sm font-bold text-blue-800 flex items-center">
               <Bot size={16} className="mr-2 text-gray-600" />
               환자 영상 및 AI 분석 결과
             </h3>
@@ -152,19 +152,19 @@ const AiFirstStep1Page: React.FC = () => {
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl">
               <div>
-                <span className="text-gray-500 font-bold block mb-1">AI 예측 분류</span>
+                <span className="text-blue-700 font-bold block mb-1">AI 예측 분류</span>
                 <span className="text-sm font-extrabold text-gray-700">
                   {aiPrediction.classification}{aiPrediction.secondaryClassification ? ` (${aiPrediction.secondaryClassification})` : ''}
                 </span>
               </div>
               <div>
-                <span className="text-gray-500 font-bold block mb-1">안면 탐지 정확도</span>
+                <span className="text-blue-700 font-bold block mb-1">안면 탐지 정확도</span>
                 <span className="text-sm font-extrabold text-gray-900">{aiPrediction.faceDetectionPercent}%</span>
               </div>
             </div>
 
             <div>
-              <span className="text-gray-500 font-bold block mb-1.5">AI 주요 탐지 증거</span>
+              <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거</span>
               <ul className="space-y-1.5 pl-2">
                 {aiPrediction.summaryEvidence.map((ev, i) => (
                   <li key={i} className="flex items-start text-gray-900">
@@ -177,7 +177,7 @@ const AiFirstStep1Page: React.FC = () => {
 
             {aiPrediction.ticPoints.length > 0 && (
               <div>
-                <span className="text-gray-500 font-bold block mb-1.5">탐지 이벤트 및 판단 근거</span>
+                <span className="text-blue-700 font-bold block mb-1.5">탐지 이벤트 및 판단 근거</span>
                 <div className="space-y-2">
                   {aiPrediction.ticPoints.map((p) => (
                     <div key={p.id} className="p-2.5 bg-gray-50/60 rounded-lg border border-gray-100">
@@ -193,8 +193,8 @@ const AiFirstStep1Page: React.FC = () => {
 
         {/* 우: 전체 동의 여부 선택 + 임상의 판단 폼 (Clinician-first Phase1 폼 재사용) */}
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border-2 border-gray-900 p-4 space-y-2">
-            <h3 className="text-xs font-bold text-gray-900">AI 분석 결과 전체에 동의하십니까?</h3>
+          <div className="bg-green-50 rounded-2xl border-2 border-green-300 p-4 space-y-2">
+            <h3 className="text-xs font-bold text-green-800">AI 분석 결과 전체에 동의하십니까?</h3>
             <div className="grid grid-cols-3 gap-2">
               {(['agree', 'partial', 'disagree'] as const).map((mode) => (
                 <button

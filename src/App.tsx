@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/common/Header';
 import Sidebar from './components/layout/Sidebar';
 import Footer from './components/common/Footer';
@@ -39,9 +39,37 @@ const SettingsPage = () => (
   </div>
 );
 
-export default function App() {
+function ClinicianAccess({ onUnlock }: { onUnlock: () => void }) {
+  const [hasError, setHasError] = React.useState(false);
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (new FormData(event.currentTarget).get('password') === 'ticprj26') {
+      onUnlock();
+      return;
+    }
+    setHasError(true);
+  }
+
   return (
-    <BrowserRouter>
+    <form onSubmit={submit} className="mx-auto mt-12 max-w-sm rounded-xl border border-gray-300 bg-white p-6">
+      <h1 className="text-xl font-bold text-gray-900">임상의 인터뷰</h1>
+      <label htmlFor="clinician-password" className="mt-5 block text-sm font-medium text-gray-700">접근 비밀번호</label>
+      <input id="clinician-password" name="password" type="password" required autoComplete="current-password"
+        aria-invalid={hasError} aria-describedby={hasError ? 'password-error' : undefined}
+        onChange={() => setHasError(false)}
+        className="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2" />
+      {hasError && <p id="password-error" role="alert" className="mt-2 text-sm text-red-600">비밀번호가 일치하지 않습니다.</p>}
+      <button type="submit" className="mt-5 w-full rounded-lg bg-gray-900 py-2.5 text-sm font-medium text-white hover:bg-gray-800">확인</button>
+    </form>
+  );
+}
+
+export default function App() {
+  const [unlocked, setUnlocked] = React.useState(false);
+  const basename = /^\/prototype(?:\/|$)/i.test(window.location.pathname) ? '/prototype' : '/';
+  return (
+    <BrowserRouter basename={basename}>
       <InterviewProvider>
         <div className="min-h-screen flex flex-col bg-gray-100">
           <Header />
@@ -50,7 +78,7 @@ export default function App() {
             <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
               <Routes>
                 <Route path="/" element={<DashboardView />} />
-                <Route path="/cases" element={<CaseListView />} />
+                <Route path="/cases" element={unlocked ? <CaseListView /> : <ClinicianAccess onUnlock={() => setUnlocked(true)} />} />
                 <Route path="/cases/:caseId" element={<PatientDashboardPage />} />
                 <Route path="/cases/:caseId/phase0" element={<Phase0GuardianReviewPage />} />
                 <Route path="/cases/:caseId/phase1" element={<Phase1InitialPage />} />
