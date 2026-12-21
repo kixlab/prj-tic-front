@@ -156,35 +156,24 @@ export function DemoReview({
     });
   function assessment(id: string) {
     return (
-      <span className="relative inline-flex">
-        <select
-          aria-label={'임상의 판단 ' + id}
-          className="appearance-none rounded-md border py-2 pl-2 pr-8"
-          value={review.decisions[id] || ''}
-          onChange={(e) =>
-            save({
-              ...review,
-              decisions: {
-                ...review.decisions,
-                [id]: e.target.value as Decision,
-              },
-            })
-          }
-        >
-          <option disabled value="">
-            판단 선택
-          </option>
-          {choices.map((c) => (
-            <option key={c} value={c}>
-              {decisionLabels[c]}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 h-2 w-2 -translate-y-[70%] rotate-45 border-b-2 border-r-2 border-current"
-        />
-      </span>
+      <div role="radiogroup" aria-label={'임상의 판단 ' + id} className="flex flex-wrap gap-x-4 gap-y-2">
+        {choices.map((choice) => (
+          <label key={choice} className="flex cursor-pointer items-center gap-1.5 py-1">
+            <input
+              type="radio"
+              name={`assessment-${id}`}
+              value={choice}
+              checked={review.decisions[id] === choice}
+              onChange={() => save({
+                ...review,
+                decisions: { ...review.decisions, [id]: choice },
+              })}
+              className="h-4 w-4 accent-green-700"
+            />
+            {decisionLabels[choice]}
+          </label>
+        ))}
+      </div>
     );
   }
   const controls = demo && (
@@ -244,10 +233,6 @@ export function DemoReview({
               )}
             </div>
           )}
-          <p>
-            인터뷰용 시뮬레이션 · 실제 모델 성능이 아닙니다.{' '}
-            {high ? '90% 이상' : '전체'} 후보 {events.length}개
-          </p>
           <VideoPlayer
             duration={duration}
             youtubeId={video?.youtubeId}
@@ -289,7 +274,7 @@ export function DemoReview({
           <>
             <details open className="space-y-3">
               <summary className="cursor-pointer font-bold text-green-800">
-                임상의 초기 판단 기록 (원본 보존)
+                임상의 초기 판단
               </summary>
               {initialRecord}
             </details>

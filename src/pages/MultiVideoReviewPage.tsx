@@ -2,7 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { useCaseContext } from '../context/CaseContext';
 import CaseHeader from '../components/layout/CaseHeader';
-import { Video, Info } from 'lucide-react';
+import { Video, Layers, ListOrdered, Star } from 'lucide-react';
 import { MultiVideoItem } from '../types/cdss';
 
 const formatDuration = (seconds: number) => {
@@ -25,6 +25,7 @@ const VideoCard: React.FC<{ video: MultiVideoItem }> = ({ video }) => (
 );
 
 const MultiVideoReviewPage: React.FC = () => {
+  const [mode, setMode] = React.useState("A");
   const { caseId } = useParams();
   const { getCase } = useCaseContext();
   const caseData = getCase(caseId || '');
@@ -44,24 +45,8 @@ const MultiVideoReviewPage: React.FC = () => {
     );
   }
 
-  if (!caseData.initialAssessment) return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <CaseHeader phase="videos" />
-      <h2 className="font-bold">보호자 제출 영상 {multiVideo.videos.length}개</h2>
-      <p className="text-sm text-gray-600">초기 판단을 제출하면 영상별 AI 분석 결과를 확인할 수 있습니다.</p>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {multiVideo.videos.map(video => (
-          <li key={video.id} className="rounded-xl border bg-white p-4 text-sm">
-            {video.label} · {video.uploadedAt} · {video.duration}초
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-
-  const top4 = [...multiVideo.videos]
-    .sort((a, b) => b.observationCount - a.observationCount)
-    .slice(0, 4);
+  const ranked = [...multiVideo.videos]
+    .sort((a, b) => b.observationCount - a.observationCount);
   const motorTicVideos = multiVideo.videos.filter((v) => v.ticTypes.includes('운동 틱'));
   const vocalTicVideos = multiVideo.videos.filter((v) => v.ticTypes.includes('음성 틱'));
 
@@ -70,20 +55,13 @@ const MultiVideoReviewPage: React.FC = () => {
       <CaseHeader phase="videos" />
 
       <div>
-        <h2 className="text-sm font-bold text-gray-900">Multi-video Review</h2>
+        <h2 className="text-sm font-bold text-gray-900">영상 검토</h2>
         <p className="text-xs text-gray-500 mt-0.5">{caseData.patientName} 아동에게 업로드된 전체 영상과 AI 최초 분석 결과입니다.</p>
       </div>
 
-      <div className="flex items-start space-x-2 bg-gray-50 border border-gray-300 rounded-xl p-3 text-[11px] text-gray-600 leading-relaxed">
-        <Info size={14} className="text-gray-400 flex-shrink-0 mt-0.5" />
-        <span>
-          아래 영상 카드와 수치는 레이아웃 확인을 위한 예시 데이터입니다. 실제 영상 파일이 업로드되거나 AI 분석이 완료된 상태를 의미하지 않습니다.
-        </span>
-      </div>
-
       {/* A. 전체 AI 분석 요약 */}
-      <div className="bg-blue-50 border border-blue-300 rounded-2xl p-6">
-        <h3 className="text-sm font-bold text-blue-800 mb-5">전체 AI 분석 요약</h3>
+      <div className="bg-white border border-gray-300 rounded-2xl p-6">
+        <h3 className="text-sm font-bold text-gray-900 mb-5">전체 AI 분석 요약</h3>
         <div className="grid grid-cols-3 gap-6">
           <div>
             <div className="text-3xl font-bold text-gray-900">{multiVideo.videos.length}</div>
@@ -100,18 +78,44 @@ const MultiVideoReviewPage: React.FC = () => {
         </div>
       </div>
 
-      {/* B. 틱 행동 주요 영상 TOP 4 */}
-      <div className="bg-white border border-gray-300 rounded-2xl p-6">
-        <h3 className="text-sm font-bold text-gray-900">틱 행동 주요 영상 TOP 4</h3>
-        <p className="text-xs text-gray-500 mt-0.5 mb-4">빈도 및 관찰 횟수를 기준으로 우선 확인할 영상</p>
-        <div className="grid grid-cols-4 gap-3">
-          {top4.map((video) => (
-            <VideoCard key={video.id} video={video} />
+      <section aria-label="영상 검토 방식" className="grid gap-3 sm:grid-cols-3">
+        {[
+          { id: 'A', title: '유형별 그룹화', hint: '운동 틱과 음성 틱으로 나누어 보기', Icon: Layers },
+          { id: 'B', title: '관찰 횟수순', hint: '관찰 횟수가 많은 영상부터 보기', Icon: ListOrdered },
+          { id: 'C', title: '핵심 영상 TOP 3', hint: '관찰 횟수 상위 3개만 보기', Icon: Star },
+        ].map(({ id, title, hint, Icon }) => (
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
+            className={`rounded-xl border p-4 text-left transition-colors hover:border-blue-400 ${mode === id ? 'border-blue-600 bg-blue-50 text-blue-800 ring-1 ring-blue-600' : 'border-gray-300 bg-white text-gray-800'}`}>
+            <span className="flex items-center gap-2 text-sm font-bold"><Icon size={18} />{id}. {title}</span>
+            <span className="mt-2 block text-xs text-gray-600">{hint}</span>
+          </button>
+        ))}
+      </section>
+
+      {mode === 'B' ? (
+        <ol className="divide-y rounded-2xl border bg-white px-5">
+          {ranked.map((video, index) => (
+            <li key={video.id} className="flex items-center gap-4 py-4 text-sm">
+              <strong className="w-6 text-blue-700">{index + 1}</strong>
+              <span>{video.label} · {formatDuration(video.duration)}</span>
+              <span className="text-xs text-gray-500">{video.ticTypes.join(' · ')}</span>
+              <strong className="ml-auto">관찰 {video.observationCount}회</strong>
+            </li>
+          ))}
+        </ol>
+      ) : mode === 'C' ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          {ranked.slice(0, 3).map((video, index) => (
+            <article key={video.id} className="overflow-hidden rounded-xl border bg-white">
+              <div className="flex aspect-video items-center justify-center bg-gray-200 text-gray-400"><Video size={36} /></div>
+              <div className="p-4 text-sm">
+                <strong>{index + 1}위 · {video.label}</strong>
+                <p className="mt-1 text-xs text-gray-600">{video.ticTypes.join(' · ')} · {formatDuration(video.duration)} · 관찰 {video.observationCount}회</p>
+              </div>
+            </article>
           ))}
         </div>
-      </div>
-
-      {/* C. 틱 유형별 영상 그룹 */}
+      ) : (
       <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-6">
         <div>
           <h3 className="text-sm font-bold text-gray-900">운동 틱</h3>
@@ -132,6 +136,7 @@ const MultiVideoReviewPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

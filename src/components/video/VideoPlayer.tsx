@@ -16,6 +16,7 @@ interface VideoPlayerProps {
   ticPoints: TicPoint[];
   duration: number;
   reviewMarkers?: Record<string, string>;
+  clipReview?: boolean;
   pointActions?: React.ReactNode;
   showAI?: boolean;
   youtubeId?: string;
@@ -27,6 +28,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   controlsRef, onPosition, placeholder,
   ticPoints,
   duration: initialDuration,
+  clipReview = false,
   pointActions,
   reviewMarkers,
   showAI = false,
@@ -36,7 +38,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 }) => {
   const [checkedPoints, setCheckedPoints] = useState<Record<string, boolean>>({});
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(initialFocusSeconds ?? 0);
+  const startOf = (time: number) => Math.max(0, time - 2);
+  const initialTime = clipReview ? startOf(initialFocusSeconds ?? 0) : initialFocusSeconds ?? 0;
+  const [currentTime, setCurrentTime] = useState(initialTime);
+  const [fullVideo, setFullVideo] = useState(false);
+  const pendingSeek = useRef<number | null>(null);
   const [duration, setDuration] = useState(initialDuration);
   const [activePoint, setActivePoint] = useState<TicPoint | null>(null);
   // 퀵 네비게이션 버튼/마커의 "선택" 표시는 실시간 재생 위치(currentTime) 폴링과는 별도로
@@ -93,7 +99,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               setDuration(Math.round(dur));
             }
             if (typeof initialFocusSeconds === 'number') {
-              event.target.seekTo(initialFocusSeconds, true);
+              event.target.seekTo(pendingSeek.current ?? initialTime, true);
+              if (pendingSeek.current !== null) event.target.playVideo();
             }
           },
           onStateChange: (event: any) => {
@@ -140,6 +147,19 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [youtubeId]);
 
+  const selectedIndex = ticPoints.findIndex(p => p.id === selectedPointId);
+  const clip = clipReview && !fullVideo ? ticPoints[selectedIndex] : undefined;
+  const start = clip ? startOf(clip.seconds) : 0;
+  const end = clip ? Math.min(duration, clip.seconds + 3) : duration;
+
+  useEffect(() => {
+    if (clip && isPlaying && currentTime >= end) {
+      playerRef.current?.pauseVideo?.();
+      setIsPlaying(false);
+      setCurrentTime(end);
+    }
+  }, [clip, currentTime, end, isPlaying]);
+
   // Sync YouTube current time or simulation interval
   useEffect(() => {
     let interval: number;
@@ -148,6 +168,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       interval = window.setInterval(() => {
         if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
           const time = playerRef.current.getCurrentTime();
+          if (pendingSeek.current !== null) {
+            if (Math.abs(time - pendingSeek.current) > 1 && playerRef.current.getPlayerState?.() !== 1) return;
+            pendingSeek.current = null;
+          }
           setCurrentTime(Math.floor(time || 0));
         }
       }, 250);
@@ -183,6 +207,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   };
 
   const togglePlayPause = () => {
+    if (clip && !isPlaying && (currentTime >= end || currentTime < start)) {
+      jumpToPoint(clip.seconds);
+      return;
+    }
     if (youtubeId && playerRef.current) {
       if (isPlaying) {
         playerRef.current.pauseVideo();
@@ -196,20 +224,31 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetTime = parseInt(e.target.value, 10);
+    if (clipReview) {
+      pendingSeek.current = null;
+      if (targetTime < start || targetTime >= end) setFullVideo(true);
+    }
     setCurrentTime(targetTime);
     if (youtubeId && playerRef.current && typeof playerRef.current.seekTo === 'function') {
       playerRef.current.seekTo(targetTime, true);
     }
   };
 
-  const jumpToPoint = (seconds: number) => {
+  const jumpToPoint = (pointTime: number, full = false) => {
+    const seconds = clipReview && !full ? startOf(pointTime) : pointTime;
+    if (clipReview) {
+      setFullVideo(full);
+      if (youtubeId) pendingSeek.current = seconds;
+    }
     setCurrentTime(seconds);
     // 클릭으로 선택한 후보는 실제 재생 버퍼링 상태와 무관하게 즉시, 결정적으로 반영한다.
     // (네트워크 지연으로 YouTube 플레이어가 버퍼링에 오래 머물러 currentTime 폴링이
     // 과거 값을 계속 반환하더라도, 선택 상태/증거 전환이 되돌아가지 않도록 함)
-    const target = ticPoints.find((p) => p.seconds === seconds) || null;
-    setSelectedPointId(target?.id);
-    onActivePointChange?.(target);
+    const target = ticPoints.find((p) => p.seconds === pointTime) || null;
+    if (!full) {
+      setSelectedPointId(target?.id);
+      onActivePointChange?.(target);
+    }
     if (youtubeId && playerRef.current) {
       if (typeof playerRef.current.seekTo === 'function') {
         playerRef.current.seekTo(seconds, true);
@@ -267,6 +306,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           </div>
         )}
 
+        {clipReview && <span className="absolute left-3 top-3 z-20 rounded-full bg-black/75 px-3 py-1 text-xs text-white">
+          {clip ? `구간 ${selectedIndex + 1} / ${ticPoints.length} · ${isPlaying ? '재생 중' : currentTime >= end ? '재생 완료' : '구간 보기'} · ${formatTime(start)}~${formatTime(end)}` : '전체 영상'}
+        </span>}
         {/* 재생/일시정지 중앙 오버레이 버튼 */}
         {!isPlaying && (
           <button
@@ -289,6 +331,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               onChange={handleSeek}
               className="w-full h-1 bg-white/30 rounded-full appearance-none cursor-pointer accent-gray-900"
             />
+            {clip && duration > 0 && <div className="pointer-events-none absolute h-2 rounded bg-sky-400/80"
+              style={{ left: `${100 * start / duration}%`, width: `${100 * (end - start) / duration}%` }} />}
             {/* 틱 포인트 마커 표시 */}
             {ticPoints.map((p) => (
               <div
@@ -308,7 +352,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button onClick={togglePlayPause} className="hover:text-gray-900">
                 {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
               </button>
-              <button onClick={() => jumpToPoint(0)} className="hover:text-gray-900">
+              <button onClick={() => jumpToPoint(clip?.seconds ?? 0, clipReview && !clip)} className="hover:text-gray-900">
                 <RotateCcw size={18} />
               </button>
               <span className="text-xs font-mono">
@@ -323,14 +367,26 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         </div>
       </div>
 
+      {clipReview && ticPoints.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <h3 className="text-sm font-bold">확인할 영상 구간</h3>
+            <p className="mt-1 text-gray-600">구간을 누르면 표시된 시점 전후로 최대 5초간 재생한 뒤 멈춥니다.</p>
+          </div>
+          <div className="flex gap-2 font-bold">
+            {clip && <button onClick={() => jumpToPoint(clip.seconds)} className="rounded-lg border px-3 py-2">↻ 구간 다시 보기</button>}
+            <button onClick={() => jumpToPoint(0, true)} className="rounded-lg bg-gray-900 px-3 py-2 text-white">전체 영상 보기</button>
+          </div>
+        </div>
+      )}
       {/* 틱 포인트 퀵 네비게이션 버튼 */}
-      {!reviewMarkers && <div className={pointActions ? 'flex items-center gap-3 pb-1' : undefined}>
+      {!reviewMarkers && <div className={pointActions ? 'flex flex-wrap items-center gap-3 pb-1' : undefined}>
         <div className="flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
-          {ticPoints.map((p) => (
+          {ticPoints.map((p, index) => (
             <div
               key={p.id}
               className={`flex shrink-0 items-stretch rounded-lg border text-xs font-bold whitespace-nowrap ${
-                controlsRef && p.id.startsWith('doctor-') ? 'bg-green-50 border-green-500 text-green-900' : checkedPoints[p.id]
+                clip?.id === p.id ? 'bg-blue-50 border-blue-600 text-blue-800' : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-50 border-green-500 text-green-900' : checkedPoints[p.id]
                   ? 'bg-blue-50 border-blue-500 text-blue-800'
                   : 'bg-white border-gray-300 text-gray-600 hover:border-gray-500'
               }`}
@@ -344,10 +400,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   onChange={() => setCheckedPoints(prev => ({ ...prev, [p.id]: !prev[p.id] }))}
                 />
               </label>
-              <button type="button" aria-current={selectedPointId === p.id ? 'time' : undefined}
+              <button type="button" aria-current={!fullVideo && selectedPointId === p.id ? 'time' : undefined}
                 onClick={() => jumpToPoint(p.seconds)}
                 className="pr-3 hover:underline aria-[current=time]:underline underline-offset-4">
-                {p.label}
+                {clipReview ? <span className="block py-2 text-left">
+                  구간 {String(index + 1).padStart(2, '0')}
+                  <span className="mt-1 block font-normal">▶ {formatTime(startOf(p.seconds))}~{formatTime(Math.min(duration, p.seconds + 3))}</span>
+                </span> : p.label}
               </button>
             </div>
           ))}

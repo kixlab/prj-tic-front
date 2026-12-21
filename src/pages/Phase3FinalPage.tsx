@@ -11,6 +11,7 @@ import { CheckCircle2, ArrowLeft, RefreshCw, Video } from 'lucide-react';
 
 const Phase3FinalPage: React.FC = () => {
   const { caseId } = useParams();
+  const dialog = React.useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const { getCase, updateCase } = useCaseContext();
   const caseData = getCase(caseId || '');
@@ -145,14 +146,6 @@ const Phase3FinalPage: React.FC = () => {
                 </span>
               </div>
             </div>
-            <div className="p-3 bg-green-50 rounded-xl border border-green-300 text-xs">
-              <span className="text-green-700 font-bold block mb-1">선택된 검토 작업 방식</span>
-              <span className="font-semibold text-green-800">
-                {caseData.reviewAction?.action === 'confirm' ? 'AI 결과 확인 및 수용' :
-                 caseData.reviewAction?.action === 'edit' ? 'AI 결과 수정 및 반영' :
-                 caseData.reviewAction?.action === 'reject' ? 'AI 결과 거부 및 임상의 판단 우선' : '직접 확정'}
-              </span>
-            </div>
           </details>
         </div>
 
@@ -281,13 +274,36 @@ const Phase3FinalPage: React.FC = () => {
           </div>
 
           <div className="mt-8 space-y-3">
-            <button
-              type="submit"
-              className="w-full py-3.5 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black flex items-center justify-center space-x-2"
-            >
-              <CheckCircle2 size={16} className="text-gray-900" />
-              <span>최종 판단 확정 및 저장</span>
-            </button>
+            <div id="decision-actions" className="grid grid-cols-2 gap-3">
+              <button type="button" disabled={!caseData.initialAssessment}
+                onClick={() => dialog.current?.showModal()}
+                className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3.5 text-xs font-bold hover:bg-gray-50 disabled:opacity-50">
+                <RefreshCw size={16} /> 초기 판단으로 복원
+              </button>
+              <button type="submit" className="flex items-center justify-center gap-2 rounded-xl bg-gray-900 py-3.5 text-xs font-bold text-white hover:bg-black">
+                <CheckCircle2 size={16} /> 최종 판단 저장
+              </button>
+            </div>
+            <dialog ref={dialog} aria-labelledby="restore-title" className="m-auto w-[90%] max-w-sm rounded-2xl p-6 backdrop:bg-black/50">
+              <h3 id="restore-title" className="font-bold">초기 판단으로 복원하시겠습니까?</h3>
+              <p className="my-4 text-sm leading-relaxed text-gray-600">현재 작성 중인 내용이 1단계에서 기록한 초기 판단으로 변경됩니다.</p>
+              <div className="flex justify-end gap-2 text-sm font-bold">
+                <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border px-5 py-2">취소</button>
+                <button type="button" className="rounded-lg bg-gray-900 px-5 py-2 text-white"
+                  onClick={() => {
+                    const initial = caseData.initialAssessment;
+                    if (!initial) return;
+                    setForm({
+                      primaryClassification: initial.primaryClassification || '틱',
+                      secondaryClassification: normalizeSecondary(initial.secondaryClassification)?.[0] || '행동 틱',
+                      confidence: initial.confidence || '중간',
+                      evidence: initial.evidence || '',
+                      notes: initial.notes || '',
+                    });
+                    dialog.current?.close();
+                  }}>복원하기</button>
+              </div>
+            </dialog>
 
             {/* 단계 이동 제어 버튼들 */}
             <div className="grid grid-cols-4 gap-2 pt-2 border-t border-gray-300">

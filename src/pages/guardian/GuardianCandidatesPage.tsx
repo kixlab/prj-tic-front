@@ -99,6 +99,7 @@ const GuardianCandidatesPage: React.FC = () => {
       <div className="bg-white border border-gray-300 rounded-2xl p-5 space-y-4">
         {/* 1. 영상 플레이어: 전체 틱 후보를 타임라인에 표시, 퀵 네비게이션 버튼으로 후보 선택 */}
         <VideoPlayer
+          clipReview
           ticPoints={prediction.ticPoints}
           duration={caseData.currentVideo.duration}
           showAI={mode === 'B'}
@@ -106,8 +107,8 @@ const GuardianCandidatesPage: React.FC = () => {
             <div role="group" aria-label="정보 표시 방식" className="ml-auto flex shrink-0 gap-2 pb-1">
               {(['A', 'B'] as const).map(option => (
                 <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}
-                  className="h-[42px] w-[42px] rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-600 hover:border-gray-500 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white">
-                  {option}
+                  className="h-[42px] px-3 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-600 hover:border-gray-500 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white">
+                  {option === 'A' ? '기본 정보' : '상세 정보'}
                 </button>
               ))}
             </div>
@@ -141,7 +142,7 @@ const GuardianCandidatesPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="text-xs">
-                  <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거 ({activePoint.label})</span>
+                  <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거 (구간 {String(prediction.ticPoints.indexOf(activePoint) + 1).padStart(2, '0')})</span>
                   <ul className="space-y-1 pl-2">
                     {activePoint.evidence.map((ev, i) => (
                       <li key={i} className="flex items-center text-gray-900">
@@ -156,7 +157,7 @@ const GuardianCandidatesPage: React.FC = () => {
 
             {/* 3. 선택된 후보의 보호자 검토 영역 */}
             <div className="pt-3 border-t border-gray-300 space-y-3">
-              <div className="text-xs font-bold text-gray-900">보호자 검토 — {activePoint.label}</div>
+              <div className="text-xs font-bold text-gray-900">보호자 검토 — 구간 {String(prediction.ticPoints.indexOf(activePoint) + 1).padStart(2, '0')}</div>
               <div className="grid grid-cols-3 gap-2">
                 {(['확정', '수정', '해당없음'] as CandidateStatus[]).map((status) => (
                   <button
@@ -189,13 +190,14 @@ const GuardianCandidatesPage: React.FC = () => {
                 </span>
                 <button type="button" onClick={() => saveMemo(activePoint.id)}
                   className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-black">
-                  Save Memo
+                  저장
                 </button>
               </div>
             </div>
           </>
         )}
       </div>
+
 
       <button
         onClick={handleNext}

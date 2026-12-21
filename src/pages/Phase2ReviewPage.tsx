@@ -1,11 +1,11 @@
 import { caseProgress } from '../data/caseProgress';
 import { DemoReview } from './ClinicianDemo';
-import React, { useState } from 'react';
+import React from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { normalizeSecondary, useCaseContext } from '../context/CaseContext';
 import CaseHeader from '../components/layout/CaseHeader';
 import { reviewPatient } from '../data/clinicianDemo';
-import { Check, X, AlertCircle, Bot, User, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Bot } from 'lucide-react';
 
 const Phase2ReviewPage: React.FC = () => {
   const { caseId } = useParams();
@@ -13,31 +13,10 @@ const Phase2ReviewPage: React.FC = () => {
   const { getCase, updateCase } = useCaseContext();
   const caseData = getCase(caseId || '');
   const secondaryTypes = normalizeSecondary(caseData?.initialAssessment?.secondaryClassification);
-  const [showModal, setShowModal] = useState(false);
 
   if (!caseData) return <div className="p-10 text-center">Case를 찾을 수 없습니다.</div>;
   const { phase } = caseProgress(caseData);
   if (phase < 2) return <Navigate replace to={`/cases/${caseData.id}/phase${phase}`} />;
-
-  const handleReviewAction = (action: 'confirm' | 'edit' | 'reject') => {
-    if (action === 'edit') {
-      setShowModal(true);
-    } else {
-      updateCase(caseId!, {
-        currentPhase: 3,
-        reviewAction: { action, decidedAt: new Date().toLocaleString('ko-KR') }
-      });
-      navigate(`/cases/${caseId}/phase3`);
-    }
-  };
-
-  const confirmEdit = () => {
-    updateCase(caseId!, {
-      currentPhase: 3,
-      reviewAction: { action: 'edit', decidedAt: new Date().toLocaleString('ko-KR') }
-    });
-    navigate(`/cases/${caseId}/phase3`);
-  };
 
   const initialRecord = caseData.initialAssessment ? (
     <div className="space-y-3 text-xs bg-gray-50 p-4 rounded-xl border border-gray-300">
@@ -116,45 +95,13 @@ const Phase2ReviewPage: React.FC = () => {
   );
 
   const reviewActions = (
-    <div className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 ">
-      <div className="flex items-center space-x-2 mb-2">
-        <CheckCircle2 size={18} className="text-green-800" />
-        <h3 className="text-sm font-bold text-green-800">C. 검토 작업 선택</h3>
-      </div>
-      <p className="text-xs text-gray-500 mb-6">
-        AI 분석 결과를 검토한 후 아래 액션 중 하나를 선택하여 최종 단계로 진행하세요.
-      </p>
-
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <button
-          onClick={() => handleReviewAction('edit')}
-          className="p-4 bg-white border-2 border-gray-900 text-gray-900 text-xs font-bold rounded-xl hover:bg-gray-50 flex flex-col items-center justify-center space-y-1 "
-        >
-          <span>AI 결과 수정</span>
-          <span className="text-[10px] font-normal text-gray-500">내용 보완 및 편집</span>
-        </button>
-
-        <button
-          onClick={() => handleReviewAction('confirm')}
-          className="p-4 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black flex flex-col items-center justify-center space-y-1 "
-        >
-          <span>AI 결과 확인</span>
-          <span className="text-[10px] font-normal text-gray-100">결과 그대로 수용</span>
-        </button>
-
-        <button
-          onClick={() => handleReviewAction('reject')}
-          className="p-4 bg-white border-2 border-gray-400 text-gray-500 text-xs font-bold rounded-xl hover:bg-gray-50 flex flex-col items-center justify-center space-y-1 "
-        >
-          <span>AI 결과 거부</span>
-          <span className="text-[10px] font-normal text-gray-500">임상의 판단 우선</span>
-        </button>
-      </div>
-
-      <div className="p-3 bg-gray-100 rounded-xl text-[11px] text-gray-500 leading-relaxed">
-        * 각 선택에 따라 감사 로그(Audit Trail)에 기록이 남으며, 3단계(최종 판단)에서 반영됩니다.
-      </div>
-    </div>
+    <button type="button" className="w-full rounded-xl bg-gray-900 py-4 text-sm font-bold text-white hover:bg-black"
+      onClick={() => {
+        if (phase === 2) updateCase(caseData.id, { currentPhase: 3 });
+        navigate(`/cases/${caseData.id}/phase3`);
+      }}>
+      최종 판단으로 이동
+    </button>
   );
 
   return (
@@ -163,35 +110,6 @@ const Phase2ReviewPage: React.FC = () => {
       <DemoReview key={caseData.id} patient={reviewPatient(caseData)}
         savedReview={caseData.finalDecision?.eventReview} reviewActions={reviewActions}
         initialRecord={initialRecord} renderRecommendation={recommendation} video={caseData.currentVideo} />
-
-      {/* 수정 확인 모달 */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 ">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-8 text-center space-y-4">
-            <div className="w-16 h-16 bg-gray-50 text-gray-900 rounded-full flex items-center justify-center mx-auto">
-              <AlertCircle size={32} />
-            </div>
-            <h3 className="text-lg font-bold text-gray-900">임상의 판단 수정 모드 진입</h3>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              AI 분석 결과를 바탕으로 초기 판단을 수정할 수 있도록 편집 화면(3단계)으로 이동합니다.
-            </p>
-            <div className="flex space-x-3 pt-2">
-              <button
-                onClick={() => setShowModal(false)}
-                className="flex-1 py-3 text-xs font-bold text-gray-500 bg-gray-100 rounded-xl hover:bg-gray-200"
-              >
-                취소
-              </button>
-              <button
-                onClick={confirmEdit}
-                className="flex-1 py-3 text-xs font-bold text-white bg-gray-900 rounded-xl hover:bg-black"
-              >
-                확인 및 이동
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -201,7 +201,7 @@ const ClinicianFirstPhase2: React.FC = () => {
           <div className="bg-green-50 p-6 rounded-2xl border border-green-300 ">
             <div className="flex items-center space-x-2 mb-4">
               <User size={18} className="text-green-800" />
-              <h3 className="text-sm font-bold text-green-800">A. 임상의 초기 판단 기록 (원본 보존)</h3>
+              <h3 className="text-sm font-bold text-green-800">A. 임상의 초기 판단</h3>
             </div>
             <div className="space-y-3 text-xs bg-gray-50 p-4 rounded-xl border border-gray-300">
               <div className="flex justify-between">
@@ -233,7 +233,7 @@ const ClinicianFirstPhase2: React.FC = () => {
                 <span>AI 결과 수정</span>
               </button>
               <button onClick={() => handleReviewAction('confirm')} className="p-4 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black flex flex-col items-center justify-center space-y-1 ">
-                <span>AI 결과 확인</span>
+                <span>AI 결과 수용</span>
               </button>
               <button onClick={() => handleReviewAction('reject')} className="p-4 bg-white border-2 border-gray-400 text-gray-500 text-xs font-bold rounded-xl hover:bg-gray-50 flex flex-col items-center justify-center space-y-1 ">
                 <span>AI 결과 거부</span>
