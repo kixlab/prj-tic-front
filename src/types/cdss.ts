@@ -73,6 +73,7 @@ export interface FinalDecision {
 // 5. 보호자 제출 정보 (증상 입력 + 영상 업로드 + AI 결과 검토)
 export interface GuardianSymptomInfo {
   childName: string;
+  preSymptomDetails?: string;
   hasPreSymptom: boolean | null;       // 전조 증상 유무
   onsetAge: string;                    // 발병 연령
   durationDescription: string;         // 지속기간
@@ -82,7 +83,9 @@ export interface GuardianSymptomInfo {
 
 export interface GuardianPointReview {
   pointId: string;
-  status: '확정' | '수정' | '해당없음';
+  accurate?: boolean;
+  additional?: boolean;
+  status?: '확정' | '수정' | '해당없음';
   note: string;
 }
 
@@ -90,7 +93,7 @@ export interface GuardianReview {
   confirmedTicPoints: TicPoint[];
   pointReviews?: GuardianPointReview[]; // 틱 후보별 독립 검토 결과(확정/수정/해당없음 + 메모) — 전체 후보 비교용
   overallComment: string;
-  agreement: '동의' | '일부 동의' | '동의하지 않음';
+  agreement?: '동의' | '일부 동의' | '동의하지 않음';
   reviewedAt: string;
 }
 
@@ -98,6 +101,8 @@ export interface GuardianSubmission {
   symptomInfo: GuardianSymptomInfo;
   uploadedFileName?: string;           // 장식용 — 실제 업로드는 수행하지 않음
   aiPredictionOriginal: AIPrediction;
+  recordingAnswersV2?: Record<number, string>;
+  recordingAnswers?: Record<number, string>;
   memoDrafts?: Record<string, string>;
   guardianReview?: GuardianReview;
   submittedAt: string;

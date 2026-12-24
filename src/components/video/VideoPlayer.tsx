@@ -17,6 +17,7 @@ interface VideoPlayerProps {
   duration: number;
   reviewMarkers?: Record<string, string>;
   clipReview?: boolean;
+  isMemoSaved?: (id: string) => boolean;
   pointActions?: React.ReactNode;
   showAI?: boolean;
   youtubeId?: string;
@@ -29,6 +30,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   ticPoints,
   duration: initialDuration,
   clipReview = false,
+  isMemoSaved,
   pointActions,
   reviewMarkers,
   showAI = false,
@@ -386,12 +388,18 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             <div
               key={p.id}
               className={`flex shrink-0 items-stretch rounded-lg border text-xs font-bold whitespace-nowrap ${
-                clip?.id === p.id ? 'bg-blue-50 border-blue-600 text-blue-800' : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-50 border-green-500 text-green-900' : checkedPoints[p.id]
+                clip?.id === p.id ? 'bg-blue-50 border-blue-600 text-blue-800' : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-50 border-green-500 text-green-900' : (isMemoSaved ? isMemoSaved(p.id) : checkedPoints[p.id])
                   ? 'bg-blue-50 border-blue-500 text-blue-800'
                   : 'bg-white border-gray-300 text-gray-600 hover:border-gray-500'
               }`}
             >
-              <label className="flex cursor-pointer items-center py-2.5 pl-3 pr-2">
+              {isMemoSaved ? (
+                <span className="flex items-center pl-3 pr-2">
+                  <input type="checkbox" checked={isMemoSaved(p.id)} disabled
+                    aria-label={`구간 ${String(index + 1).padStart(2, '0')} 검토 완료`}
+                    className="h-5 w-5 accent-blue-600" />
+                </span>
+              ) : <label className="flex cursor-pointer items-center py-2.5 pl-3 pr-2">
                 <input
                   type="checkbox"
                   aria-label={`${p.label} 확인`}
@@ -399,7 +407,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   checked={!!checkedPoints[p.id]}
                   onChange={() => setCheckedPoints(prev => ({ ...prev, [p.id]: !prev[p.id] }))}
                 />
-              </label>
+              </label>}
               <button type="button" aria-current={!fullVideo && selectedPointId === p.id ? 'time' : undefined}
                 onClick={() => jumpToPoint(p.seconds)}
                 className="pr-3 hover:underline aria-[current=time]:underline underline-offset-4">

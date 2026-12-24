@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGuardianInterviewCase } from './useGuardianInterviewCase';
-import { RecordingGuide, RecordingQuestions } from '../../components/guardian/InterviewPrompts';
+import { RecordingGuide, RecordingQuestions, questions, answerLabels } from '../../components/guardian/InterviewPrompts';
 import { createDemoVideo, createDemoAiPrediction } from '../../data/guardianDemo';
 import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
 import { UploadCloud, FileVideo } from 'lucide-react';
@@ -14,6 +14,13 @@ const GuardianUploadPage: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
+  const key = 'tic-assist:recording:v2:' + caseId;
+  const [answers, setAnswers] = useState<Record<number, string>>(() =>
+    JSON.parse(sessionStorage.getItem(key) || 'null') ?? caseData?.guardianSubmission?.recordingAnswersV2 ?? {}
+  );
+  const count = questions.filter((_, i) => Object.hasOwnProperty.call(answerLabels, answers[i])).length;
+  const complete = count === questions.length;
+
   if (!caseData) {
     return <div className="p-10 text-center text-gray-500">증상 정보를 먼저 입력해주세요.</div>;
   }
@@ -25,6 +32,7 @@ const GuardianUploadPage: React.FC = () => {
   };
 
   const handleNext = () => {
+    if (!complete) return;
     const demoVideo = createDemoVideo(`${caseData.patientName} 증상 영상 (시연용 샘플로 대체)`);
     const demoPrediction = createDemoAiPrediction();
 
@@ -32,7 +40,8 @@ const GuardianUploadPage: React.FC = () => {
       currentVideo: demoVideo,
       guardianSubmission: {
         ...caseData.guardianSubmission!,
-        uploadedFileName: file?.name,
+        uploadedFileName: file?.name ?? caseData.guardianSubmission?.uploadedFileName,
+        recordingAnswersV2: answers,
         aiPredictionOriginal: demoPrediction,
       },
     });
@@ -50,7 +59,10 @@ const GuardianUploadPage: React.FC = () => {
 
       <RecordingGuide />
 
-      <RecordingQuestions key={caseData.id} caseId={caseData.id} />
+      <RecordingQuestions answers={answers} count={count} onChange={next => {
+        sessionStorage.setItem(key, JSON.stringify(next));
+        setAnswers(next);
+      }} />
 
       <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
         <label className="flex flex-col items-center justify-center border border-dashed border-gray-400 rounded-xl p-8 cursor-pointer hover:bg-gray-50">
@@ -72,14 +84,13 @@ const GuardianUploadPage: React.FC = () => {
           <video src={previewUrl} controls className="w-full rounded-xl border border-gray-300 bg-gray-100" />
         )}
 
-        <p className="text-[11px] text-gray-500">
-          * 현재 시연 환경에서는 업로드한 영상이 서버로 전송되거나 AI 분석에 사용되지 않습니다. 다음 화면의 AI 분석 결과는 시연용 샘플 데이터로 대체됩니다.
-        </p>
       </div>
 
+      {!complete && <p className="text-center text-sm text-gray-600">촬영 후 확인 질문에 모두 답변해주세요. ({questions.length - count}개 남음)</p>}
       <button
+        disabled={!complete}
         onClick={handleNext}
-        className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
+        className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl enabled:hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-400"
       >
         다음: AI 분석 결과 및 틱 후보 확인
       </button>

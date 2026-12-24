@@ -11,6 +11,7 @@ const GuardianInfoPage: React.FC = () => {
   // 시연 편의를 위해 기본값을 미리 채워두고, 보호자가 값을 수정하지 않아도 다음 단계로 진행할 수 있도록 한다.
   const [form, setForm] = useState({
     childName: '김민준',
+    preSymptomDetails: '가슴이 답답하다',
     hasPreSymptom: true as boolean | null,
     onsetAge: '7세',
     durationDescription: '약 3개월째 지속',
@@ -18,12 +19,14 @@ const GuardianInfoPage: React.FC = () => {
     suspectedTicType: '눈 깜빡임, 어깨 들썩임',
   });
 
+  const complete = form.hasPreSymptom !== null &&
+    (!form.hasPreSymptom || !!form.preSymptomDetails.trim()) &&
+    [form.childName, form.onsetAge, form.durationDescription, form.suspectedTicType,
+      form.otherDepartmentOpinion].every(value => value.trim().length > 0);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.childName) {
-      alert('아동의 이름을 입력해주세요.');
-      return;
-    }
+    if (!complete) return;
 
     const caseId = `C-G${Math.floor(Math.random() * 90000) + 10000}`;
     const patientId = `P-G${Math.floor(Math.random() * 9000) + 1000}`;
@@ -42,7 +45,7 @@ const GuardianInfoPage: React.FC = () => {
       currentVideo: { title: `${form.childName} 증상 영상`, duration: 0, ticPoints: [] },
       aiPrediction: { classification: '해당 없음', confidencePercent: 0, faceDetectionPercent: 0, summaryEvidence: [], ticPoints: [] },
       guardianSubmission: {
-        symptomInfo: { ...form },
+        symptomInfo: { ...form, preSymptomDetails: form.hasPreSymptom ? form.preSymptomDetails : undefined },
         submittedAt: now.toLocaleString('ko-KR'),
         aiPredictionOriginal: { classification: '해당 없음', confidencePercent: 0, faceDetectionPercent: 0, summaryEvidence: [], ticPoints: [] },
       },
@@ -58,26 +61,24 @@ const GuardianInfoPage: React.FC = () => {
         step={1}
         total={5}
         title="아동 증상 정보 입력"
-        description="아동의 증상 정보를 입력해주세요. 입력하신 정보는 담당 임상의에게 전달됩니다."
       />
 
       <form onSubmit={handleSubmit} className="bg-white border border-gray-300 rounded-2xl p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-900 mb-1">아동의 이름*</label>
-            <input
+            <input required
               type="text"
               className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900"
               placeholder="예: 김*진"
               value={form.childName}
               onChange={(e) => setForm({ ...form, childName: e.target.value })}
-              required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-900 mb-1">발병 연령</label>
-            <input
+            <label className="block text-xs font-bold text-gray-900 mb-1">발병 연령*</label>
+            <input required
               type="text"
               className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900"
               placeholder="예: 7세"
@@ -88,7 +89,7 @@ const GuardianInfoPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-900 mb-2">전조 증상 유무</label>
+          <label className="block text-xs font-bold text-gray-900 mb-2">전조 증상 유무*</label>
           <div className="grid grid-cols-2 gap-2">
             {[{ label: '있음', value: true }, { label: '없음', value: false }].map((opt) => (
               <button
@@ -106,11 +107,18 @@ const GuardianInfoPage: React.FC = () => {
               </button>
             ))}
           </div>
+          {form.hasPreSymptom && (
+            <label className="mt-3 block text-xs font-bold">전조 증상 설명*
+            <textarea required aria-label="전조 증상 설명" placeholder="증상이 나타나기 전 아이가 느끼는 감각이나 변화를 적어주세요."
+              className="font-normal mt-2 w-full border border-gray-300 rounded-lg p-2.5 text-sm h-20"
+              value={form.preSymptomDetails} onChange={e => setForm({ ...form, preSymptomDetails: e.target.value })} />
+            </label>
+          )}
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-900 mb-1">증상 지속 기간</label>
-          <input
+          <label className="block text-xs font-bold text-gray-900 mb-1">증상 지속 기간*</label>
+          <input required
             type="text"
             className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900"
             placeholder="예: 약 3개월째 지속"
@@ -120,8 +128,8 @@ const GuardianInfoPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-900 mb-1">의심되는 틱 종류</label>
-          <input
+          <label className="block text-xs font-bold text-gray-900 mb-1">의심되는 틱 종류*</label>
+          <input required
             type="text"
             className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900"
             placeholder="예: 눈 깜빡임, 어깨 들썩임 등"
@@ -131,8 +139,8 @@ const GuardianInfoPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-900 mb-1">다른 진료과 소견</label>
-          <textarea
+          <label className="block text-xs font-bold text-gray-900 mb-1">다른 진료과 소견*</label>
+          <textarea required
             className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900 h-20"
             placeholder="다른 진료과에서 받은 소견이 있다면 입력해주세요."
             value={form.otherDepartmentOpinion}
@@ -142,7 +150,8 @@ const GuardianInfoPage: React.FC = () => {
 
         <button
           type="submit"
-          className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
+          disabled={!complete}
+          className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl enabled:hover:bg-black disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
           다음: 증상 영상 업로드
         </button>

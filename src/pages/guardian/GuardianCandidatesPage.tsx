@@ -5,7 +5,24 @@ import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
 import VideoPlayer from '../../components/video/VideoPlayer';
 import { GuardianPointReview, TicPoint } from '../../types/cdss';
 
-type CandidateStatus = GuardianPointReview['status'];
+const demoAnswers: Omit<GuardianPointReview, 'pointId'>[] = [
+  { accurate: true, additional: true, note: '머리를 움직이는 부분이 틱입니다. 그 외의 행동은 아닙니다.' },
+  { accurate: true, additional: false, note: '' },
+  { accurate: false, note: '해당 부분은 일상에서도 장난칠때 하는 행동입니다.' },
+];
+
+function Question({ title, value, change }: { title: string; value?: boolean; change: (answer: boolean) => void }) {
+  return <div role="group" aria-label={title} className="flex items-center justify-between gap-3">
+    <span className="min-w-0 break-keep text-sm font-bold">{title}</span>
+    <div className="grid w-32 shrink-0 grid-cols-2 gap-2 sm:w-44">
+      {[true, false].map(answer => <button key={String(answer)} type="button"
+        className="rounded-lg border border-gray-300 py-2 text-xs font-bold aria-pressed:bg-gray-900 aria-pressed:text-white"
+        aria-pressed={value === answer} onClick={() => change(answer)}>
+        {answer ? '예' : '아니요'}
+      </button>)}
+    </div>
+  </div>;
+}
 
 const GuardianCandidatesPage: React.FC = () => {
   const { caseId } = useParams();
@@ -15,15 +32,14 @@ const GuardianCandidatesPage: React.FC = () => {
   const existingPointReviews = caseData?.guardianSubmission?.guardianReview?.pointReviews;
 
   const [mode, setMode] = useState<'A' | 'B'>('A');
-  const [savedPoint, setSavedPoint] = useState<string>();
-  const [decisions, setDecisions] = useState<Record<string, { status: CandidateStatus; note: string }>>(
-    () =>
-      Object.fromEntries(
-        (prediction?.ticPoints || []).map((p) => {
-          const existing = existingPointReviews?.find((r) => r.pointId === p.id);
-          return [p.id, { status: existing?.status || ('확정' as CandidateStatus), note: caseData?.guardianSubmission?.memoDrafts?.[p.id] ?? existing?.note ?? '' }];
-        })
-      )
+  const [editing, setEditing] = useState<Record<string, boolean>>({});
+  const [decisions, setDecisions] = useState<Record<string, GuardianPointReview>>(() =>
+    Object.fromEntries((prediction?.ticPoints ?? []).map(({ id }, index) => {
+      const old = existingPointReviews?.find(r => r.pointId === id);
+      const draft = caseData?.guardianSubmission?.memoDrafts?.[id];
+      const example = id.startsWith('demo-tp-') && !old && draft === undefined ? demoAnswers[index] : undefined;
+      return [id, { ...example, ...old, pointId: id, note: draft ?? old?.note ?? example?.note ?? '' }];
+    }))
   );
 
   // 보호자 인터뷰의 틱 포인트 타임라인에서 현재 선택된 후보. 기본값은 첫 번째 후보(0:15).
@@ -36,56 +52,49 @@ const GuardianCandidatesPage: React.FC = () => {
   const activePoint: TicPoint | undefined =
     prediction.ticPoints.find((p) => p.id === activePointId) || prediction.ticPoints[0];
 
-  const setStatus = (id: string, status: CandidateStatus) =>
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], status } }));
-  const setNote = (id: string, note: string) =>
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], note } }));
+  const submission = caseData.guardianSubmission;
+  const d = activePoint && decisions[activePoint.id];
 
-  const saveMemo = (id: string) => {
-    const submission = caseData.guardianSubmission!;
-    saveCase({
-      guardianSubmission: {
-        ...submission,
-        memoDrafts: { ...submission.memoDrafts, [id]: decisions[id]?.note ?? '' },
-      },
+  function change(update: Partial<GuardianPointReview>) {
+    setDecisions(prev => ({ ...prev, [d.pointId]: { ...d, ...update } }));
+    setEditing(prev => ({ ...prev, [d.pointId]: true }));
+  }
+
+  function persist(id?: string, answer?: GuardianPointReview) {
+    const pointReviews = prediction!.ticPoints.map(p => {
+      const previous = existingPointReviews?.find(r => r.pointId === p.id);
+      return id && id !== p.id ? previous : answer ?? decisions[p.id];
+    }).filter((r): r is GuardianPointReview => !!r);
+    const confirmedTicPoints = prediction!.ticPoints.filter(p => {
+      const r = pointReviews.find(item => item.pointId === p.id);
+      return r?.accurate ?? (r?.status === '확정' || r?.status === '수정');
     });
-    setSavedPoint(id);
-  };
+    const memoDrafts = { ...submission!.memoDrafts };
+    if (id) delete memoDrafts[id];
+    saveCase({ guardianSubmission: {
+      ...submission!,
+      memoDrafts: id ? memoDrafts : undefined,
+      guardianReview: {
+        overallComment: '',
+        ...submission!.guardianReview,
+        confirmedTicPoints, pointReviews,
+        reviewedAt: new Date().toLocaleString('ko-KR'),
+      },
+    } });
+  }
 
   const handleNext = () => {
-    const pointReviews: GuardianPointReview[] = prediction.ticPoints.map((p) => ({
-      pointId: p.id,
-      status: decisions[p.id]?.status || '확정',
-      note: decisions[p.id]?.note || '',
-    }));
-
-    const confirmedTicPoints = prediction.ticPoints
-      .filter((p) => decisions[p.id]?.status !== '해당없음')
-      .map((p) => {
-        const d = decisions[p.id];
-        if (d?.status === '수정' && d.note) {
-          return { ...p, evidence: [...p.evidence, `보호자 의견: ${d.note}`] };
-        }
-        return p;
-      });
-
-    saveCase({
-      guardianSubmission: {
-        ...caseData.guardianSubmission!,
-        memoDrafts: undefined,
-        guardianReview: {
-          confirmedTicPoints,
-          pointReviews,
-          overallComment: caseData.guardianSubmission!.guardianReview?.overallComment || '',
-          agreement: caseData.guardianSubmission!.guardianReview?.agreement || '동의',
-          reviewedAt: new Date().toLocaleString('ko-KR'),
-        },
-      },
-    });
+    persist();
     navigate(`/guardian-interview/cases/${caseId}/agreement`);
   };
 
-  const d = activePoint ? decisions[activePoint.id] : undefined;
+  const isMemoSaved = (id: string) => {
+    const review = decisions[id];
+    if (review?.accurate && review.additional === false) return true;
+    const stored = submission.memoDrafts?.[id] ?? existingPointReviews?.find(r => r.pointId === id)?.note;
+    return !!stored?.trim() && !editing[id];
+  };
+  const saved = !!d && isMemoSaved(d.pointId);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -93,13 +102,13 @@ const GuardianCandidatesPage: React.FC = () => {
         step={3}
         total={5}
         title="AI 분석 결과 및 틱 후보별 검토"
-        description="아래 타임라인에서 틱 후보 지점을 선택해 해당 시점의 AI 분석 결과를 확인하고, 실제 증상과 맞는지 확정하거나 수정해주세요."
       />
 
       <div className="bg-white border border-gray-300 rounded-2xl p-5 space-y-4">
         {/* 1. 영상 플레이어: 전체 틱 후보를 타임라인에 표시, 퀵 네비게이션 버튼으로 후보 선택 */}
         <VideoPlayer
           clipReview
+          isMemoSaved={isMemoSaved}
           ticPoints={prediction.ticPoints}
           duration={caseData.currentVideo.duration}
           showAI={mode === 'B'}
@@ -158,41 +167,41 @@ const GuardianCandidatesPage: React.FC = () => {
             {/* 3. 선택된 후보의 보호자 검토 영역 */}
             <div className="pt-3 border-t border-gray-300 space-y-3">
               <div className="text-xs font-bold text-gray-900">보호자 검토 — 구간 {String(prediction.ticPoints.indexOf(activePoint) + 1).padStart(2, '0')}</div>
-              <div className="grid grid-cols-3 gap-2">
-                {(['확정', '수정', '해당없음'] as CandidateStatus[]).map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatus(activePoint.id, status)}
-                    aria-pressed={d?.status === status}
-                    className={`py-2 px-3 rounded-lg border text-xs font-bold ${
-                      d?.status === status
-                        ? 'bg-gray-900 border-gray-900 text-white'
-                        : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                    }`}
-                  >
-                    {status}
+              <Question title="AI가 분석한 증상이 정확한가요?" value={d.accurate}
+                change={accurate => {
+                  if (accurate === d.accurate) return;
+                  if (d.accurate !== undefined && d.note && !window.confirm('답변을 변경하면 이 구간의 메모가 지워집니다. 변경하시겠습니까?')) return;
+                  change({ accurate, additional: undefined, status: undefined, note: d.accurate === undefined ? d.note : '' });
+                }} />
+              {d.accurate && <Question title="추가로 전달할 정보가 있나요?" value={d.additional}
+                change={additional => {
+                  if (additional === d.additional) return;
+                  if (!additional && d.note && !window.confirm('이 구간의 메모를 지우시겠습니까?')) return;
+                  const update = { additional, note: additional ? d.note : '' };
+                  if (!additional) persist(d.pointId, { ...d, ...update });
+                  change(update);
+                }} />}
+              {(d.accurate === false || d.additional || d.note) && <>
+                <label className="block text-xs font-bold">
+                  {d.accurate === false ? 'AI 분석이 정확하지 않은 이유를 알려주세요.' : '추가 정보'}
+                  <textarea readOnly={saved} value={d.note} onChange={e => change({ note: e.target.value })}
+                    className="mt-2 w-full border border-gray-300 rounded-lg p-2.5 text-sm font-normal h-24 read-only:bg-gray-50"
+                    placeholder={d.accurate === false ? '해당 구간은 틱이 아닙니다.\nAI가 감지한 구간이 정확하지 않습니다.\n증상 설명이 실제와 다릅니다.' : '추가로 전달할 내용을 입력해주세요.'} />
+                </label>
+                <div className="flex items-center justify-end gap-3 text-xs">
+                  <span role="status" className={saved ? 'text-green-700' : 'text-gray-500'}>
+                    {saved ? '저장 완료' : '저장 전'}
+                  </span>
+                  <button type="button" disabled={!d.note.trim()}
+                    onClick={() => {
+                      if (!saved) persist(d.pointId);
+                      setEditing(prev => ({ ...prev, [d.pointId]: saved }));
+                    }}
+                    className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">
+                    {saved ? '수정' : '저장'}
                   </button>
-                ))}
-              </div>
-              <textarea
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-gray-900 h-16"
-                placeholder="이 후보에 대한 검토 메모를 입력해주세요. (예: 실제와 다른 점, 추가로 전달할 내용 등)"
-                value={d?.note || ''}
-                onChange={(e) => {
-                  setSavedPoint(undefined);
-                  setNote(activePoint.id, e.target.value);
-                }}
-              />
-              <div className="flex items-center justify-end gap-3">
-                <span role="status" className="text-xs text-gray-700">
-                  {savedPoint === activePoint.id && 'Memo saved'}
-                </span>
-                <button type="button" onClick={() => saveMemo(activePoint.id)}
-                  className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white hover:bg-black">
-                  저장
-                </button>
-              </div>
+                </div>
+              </>}
             </div>
           </>
         )}
@@ -203,7 +212,7 @@ const GuardianCandidatesPage: React.FC = () => {
         onClick={handleNext}
         className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
       >
-        다음: 전체 동의 여부 및 의견
+        다음: 검토 결과 확인
       </button>
     </div>
   );

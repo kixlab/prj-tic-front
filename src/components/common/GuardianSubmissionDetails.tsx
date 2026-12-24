@@ -1,3 +1,4 @@
+import { RecordingSummary, ReviewSummary } from '../guardian/GuardianSummary';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TicCase } from '../../types/cdss';
@@ -43,7 +44,7 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
           <div className="p-3 bg-gray-50 rounded-lg border border-gray-300">
             <span className="text-gray-500 font-bold block mb-1">전조 증상 유무</span>
             <span className="text-gray-900 font-semibold">
-              {info.hasPreSymptom === true ? '있음' : info.hasPreSymptom === false ? '없음' : '미입력'}
+              {info.hasPreSymptom === true ? '있음' : info.hasPreSymptom === false ? '없음' : '미입력'} {info.preSymptomDetails}
             </span>
           </div>
         </div>
@@ -52,6 +53,7 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
       {/* 2 & 3. 원본 증상 영상 + AI 최초 분석 결과/타임라인 */}
       <div className="bg-blue-50 border border-blue-300 rounded-2xl p-6 space-y-4">
         <h3 className="text-sm font-bold text-blue-800">{showAnalysis ? '2-3. 원본 증상 영상 및 AI 최초 분석 결과' : '2. 원본 증상 영상'}</h3>
+        <RecordingSummary submission={submission} />
         <VideoPlayer
           ticPoints={showAnalysis ? submission.aiPredictionOriginal.ticPoints : []}
           duration={caseData.currentVideo.duration}
@@ -84,13 +86,10 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
 
       {/* 4 & 5. 보호자 최종 검토 결과 + 전체 동의/의견 */}
       {showAnalysis && <div className="bg-white border border-gray-300 rounded-2xl p-6 space-y-4">
-        <h3 className="text-sm font-bold text-gray-900">4-5. 보호자 최종 검토 결과 및 전체 동의 여부</h3>
+        <h3 className="text-sm font-bold text-gray-900">4. 보호자 증상별 검토 결과</h3>
         {submission.guardianReview ? (
           <>
             <div className="flex items-center space-x-3 text-xs">
-              <span className="px-2.5 py-1 rounded-full bg-gray-900 text-white font-bold">
-                전체 동의 여부: {submission.guardianReview.agreement}
-              </span>
               <span className="text-gray-500">검토일시: {submission.guardianReview.reviewedAt}</span>
             </div>
             {submission.guardianReview.overallComment && (
@@ -98,14 +97,7 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
                 {submission.guardianReview.overallComment}
               </p>
             )}
-            <div className="space-y-2">
-              {submission.guardianReview.confirmedTicPoints.map((p) => (
-                <div key={p.id} className="p-2.5 bg-gray-50 rounded-lg border border-gray-300 text-xs">
-                  <div className="font-bold text-gray-900">{p.label}</div>
-                  <div className="text-[11px] text-gray-500">{p.evidence.join(' • ')}</div>
-                </div>
-              ))}
-            </div>
+            <ReviewSummary submission={submission} />
           </>
         ) : (
           <p className="text-xs text-gray-500">보호자가 아직 AI 분석 결과를 검토하지 않았습니다.</p>
