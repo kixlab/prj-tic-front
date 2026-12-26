@@ -39,7 +39,7 @@ const PatientDashboardPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* 상단 헤더 & 뒤로가기 */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3">
         <div className="flex items-center space-x-3">
           <button
             onClick={() => navigate('/cases')}
@@ -65,7 +65,7 @@ const PatientDashboardPage: React.FC = () => {
           to={currentPath}
           className="px-5 py-2.5 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black flex items-center space-x-2 "
         >
-          <span>진단 분석 화면 진입 (Phase {phase})</span>
+          <span>진단 분석 화면 진입 ({phase}단계)</span>
           <ArrowRight size={16} />
         </Link>
       </div>
@@ -94,7 +94,7 @@ const PatientDashboardPage: React.FC = () => {
           <div className="pt-4 md:pt-0 md:pl-6">
             <div className="text-[10px] uppercase font-bold text-gray-500 mb-1">현재 진행 단계</div>
             <div className="text-sm font-bold text-gray-900">
-              Phase {phase}: {
+              {phase}단계: {
                 phase === 0 ? '보호자 제공 정보 확인' : phase === 1 ? '임상의 초기 판단' :
                 phase === 2 ? 'AI 분석 검토' : '최종 판단'
               }
@@ -117,7 +117,7 @@ const PatientDashboardPage: React.FC = () => {
       </div>
 
       {/* 주요 기능 3가지 영역 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         {/* 1. 환자 분석 */}
         <div className="bg-white rounded-xl border border-gray-300 p-6 flex flex-col justify-between">
@@ -156,7 +156,7 @@ const PatientDashboardPage: React.FC = () => {
             onClick={() => navigate(currentPath)}
             className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black "
           >
-            현재 단계로 이동 (Phase {phase})
+            현재 단계로 이동 ({phase}단계)
           </button>
         </div>
 
@@ -248,7 +248,7 @@ const PatientDashboardPage: React.FC = () => {
             onClick={() => navigate(`/cases/${caseData.id}/phase1`)}
             className="w-full py-3 border border-gray-300 text-gray-900 font-bold text-xs rounded-xl hover:bg-gray-50 "
           >
-            Phase 1부터 다시 검토하기
+            1단계부터 다시 검토하기
           </button>
         </div>
 

@@ -1,7 +1,9 @@
+import StageBadge from '../components/common/StageBadge';
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { normalizeSecondary, useCaseContext } from '../context/CaseContext';
 import CaseHeader from '../components/layout/CaseHeader';
+import GuardianReference from '../components/guardian/GuardianReference';
 import VideoPlayer from '../components/video/VideoPlayer';
 import { PrimaryTicClassification, SecondaryTicClassification, ConfidenceLevel } from '../types/cdss';
 
@@ -59,19 +61,22 @@ const Phase1InitialPage: React.FC = () => {
     <div className="max-w-7xl mx-auto space-y-6">
       <CaseHeader phase={1} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Left: Video Area */}
         <div className="bg-white p-5 rounded-2xl border border-gray-300 space-y-4">
           <div className="flex items-center justify-between border-b border-gray-300 pb-3">
             <h3 className="text-sm font-bold text-gray-900">환자 촬영 영상 (초기 판단용)</h3>
-            <span className="text-xs text-gray-500 font-medium">AI 오버레이 비활성화 상태</span>
           </div>
-          <VideoPlayer
-            ticPoints={[]}
-            duration={caseData.currentVideo.duration}
-            showAI={false}
-            youtubeId={caseData.currentVideo.youtubeId}
-          />
+          {caseData.guardianSubmission ? (
+            <GuardianReference key={caseData.id} submission={caseData.guardianSubmission} video={caseData.currentVideo} />
+          ) : (
+            <VideoPlayer
+              ticPoints={[]}
+              duration={caseData.currentVideo.duration}
+              showAI={false}
+              youtubeId={caseData.currentVideo.youtubeId}
+            />
+          )}
         </div>
 
         {/* Right: Initial Form with highlighted box */}
@@ -79,12 +84,8 @@ const Phase1InitialPage: React.FC = () => {
           onSubmit={handleSubmit}
           className="bg-green-50 p-6 rounded-2xl border-2 border-green-300 flex flex-col justify-between relative overflow-hidden"
         >
-          {/* 상단 현재 단계 안내 태그 */}
-          <div className="absolute top-0 right-0 bg-gray-900 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
-            1단계 진행 중
-          </div>
-
-          <div>
+          <StageBadge>1단계 진행 중</StageBadge>
+          <div className="pt-3 md:pt-1">
             <h2 className="text-lg font-bold text-green-800 mb-1">임상의 초기 판단 작성</h2>
             <p className="text-xs text-gray-500 mb-6">
               AI 예측 결과를 확인하기 전, 의료진의 순수한 임상적 판단을 작성하여 영구 보존합니다.
@@ -96,13 +97,13 @@ const Phase1InitialPage: React.FC = () => {
                 <label className="block text-xs font-bold text-gray-900 mb-2">
                   1차 분류: 틱 증상 여부*
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="primary-classification">
                   {(['틱', '틱 아님', '부정확 / 판단 보류'] as PrimaryTicClassification[]).map((option) => (
                     <button
                       key={option}
                       type="button"
                       onClick={() => setForm({ ...form, primaryClassification: option })}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold ${
+                      className={`py-2.5 rounded-xl border text-xs font-bold ${
                         form.primaryClassification === option
                           ? 'bg-gray-900 border-gray-900 text-white '
                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
@@ -120,14 +121,14 @@ const Phase1InitialPage: React.FC = () => {
                   <label className="block text-xs font-bold text-gray-700 mb-2">
                     2차 분류: 틱 세부 유형 (복수 선택 가능)*
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-1 sm:gap-2">
                     {(['행동 틱', '음성 틱', '복합 틱'] as SecondaryTicClassification[]).map((type) => (
                       <button
                         key={type}
                         type="button"
                         onClick={() => toggleSecondary(type)}
                         aria-pressed={form.secondaryClassification.includes(type)}
-                        className={`py-2 px-3 rounded-lg border text-xs font-bold ${
+                        className={`py-2 px-1 sm:px-3 max-sm:whitespace-nowrap rounded-lg border text-xs font-bold ${
                           form.secondaryClassification.includes(type)
                             ? 'bg-gray-900 border-gray-900 text-white'
                             : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
@@ -143,7 +144,7 @@ const Phase1InitialPage: React.FC = () => {
               {/* 확신 정도 */}
               <div>
                 <label className="block text-xs font-bold text-gray-900 mb-2">임상적 확신 정도</label>
-                <div className="flex space-x-6">
+                <div className="flex md:space-x-6 max-md:flex-wrap max-md:gap-3">
                   {(['높음', '중간', '낮음'] as ConfidenceLevel[]).map((level) => (
                     <label key={level} className="flex items-center space-x-2 text-xs font-medium text-gray-900 cursor-pointer">
                       <input

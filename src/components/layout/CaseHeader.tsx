@@ -29,7 +29,7 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
   return (
     <div className="space-y-4 mb-6">
       {/* 상단 네비게이션 및 환자 요약 바 */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3">
         <div className="flex items-center space-x-4">
           <button
             onClick={() => navigate(`/cases/${caseData.id}`)}
@@ -72,9 +72,9 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
       </div>
 
       {/* Case 정보 상세 바 */}
-      <div className="bg-white border border-gray-300 rounded-xl p-4 flex items-center justify-between ">
-        <div className="flex items-center space-x-6">
-          <div className="border-r border-gray-300 pr-6">
+      <div className="bg-white border border-gray-300 rounded-xl p-4 flex items-center justify-between max-md:flex-col max-md:items-stretch max-md:gap-3 ">
+        <div className="flex items-center md:space-x-6 max-md:flex-col max-md:items-stretch max-md:gap-3">
+          <div className="md:border-r border-gray-300 md:pr-6">
             <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 font-bold">주요 증상 요약</div>
             <div className="text-sm font-bold text-gray-900">{caseData.symptomSummary}</div>
           </div>
@@ -95,7 +95,7 @@ const CaseHeader: React.FC<CaseHeaderProps> = ({ phase }) => {
 
       {/* 0~3단계 스테퍼 - 강한 시각적 구분 적용 */}
       {!isDetailPage && (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
           {steps.map((step) => {
             const isCurrent = phase === step.num;
             const isCompleted = progress.phase > step.num || progress.finalized;

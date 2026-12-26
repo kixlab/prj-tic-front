@@ -31,14 +31,14 @@ export const ClinicianAssessmentForm: React.FC<ClinicianAssessmentFormProps> = (
             <label className="block text-xs font-bold text-gray-900 mb-2">
               1차 분류: 틱 증상 여부*
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="primary-classification">
               {(['틱', '틱 아님', '부정확 / 판단 보류'] as PrimaryTicClassification[]).map((option) => (
                 <button
                   key={option}
                   type="button"
                   disabled={readOnly}
                   onClick={() => onChange('primaryClassification', option)}
-                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold ${
+                  className={`py-2.5 rounded-xl border text-xs font-bold ${
                     value.primaryClassification === option
                       ? 'bg-gray-900 border-gray-900 text-white '
                       : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'

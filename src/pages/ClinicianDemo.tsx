@@ -1,3 +1,4 @@
+import StageBadge from '../components/common/StageBadge';
 import { useState, useRef } from 'react';
 import {
   Bot,
@@ -213,8 +214,8 @@ export function DemoReview({
   ));
 
   return (
-    <div className="grid min-w-0 gap-6 lg:grid-cols-2 text-xs">
-      <div className="min-w-0 space-y-5">
+    <div className="grid min-w-0 gap-6 md:grid-cols-2 text-xs">
+      <div className="max-md:contents min-w-0 md:space-y-5">
         <section className="rounded-2xl border border-gray-300 bg-white p-5 space-y-3">
           <h3 className="text-sm font-bold">환자 영상 및 AI 탐지 포인트</h3>
           {demo && (
@@ -264,8 +265,9 @@ export function DemoReview({
           </section>
         )}
       </div>
-      <div className="min-w-0 space-y-6">
-      <section className="space-y-3 rounded-2xl border border-green-300 bg-green-50 p-5">
+      <div className="max-md:contents min-w-0 md:space-y-6">
+      <section className="relative max-md:order-1 space-y-3 rounded-2xl border border-green-300 bg-green-50 p-5">
+        <StageBadge>2단계 진행 중</StageBadge>
         <h3 className="flex items-center gap-2 font-bold text-sm text-green-900">
           <User size={18} />
           {reviewActions && 'A. '}임상의 검토

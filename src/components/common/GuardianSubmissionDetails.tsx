@@ -55,6 +55,13 @@ const GuardianSubmissionDetails: React.FC<GuardianSubmissionDetailsProps> = ({ c
         <h3 className="text-sm font-bold text-blue-800">{showAnalysis ? '2-3. 원본 증상 영상 및 AI 최초 분석 결과' : '2. 원본 증상 영상'}</h3>
         <RecordingSummary submission={submission} />
         <VideoPlayer
+          clipReview={showAnalysis}
+          isMemoSaved={id => {
+            const review = submission.guardianReview?.pointReviews?.find(item => item.pointId === id);
+            const note = submission.memoDrafts?.[id] ?? review?.note;
+            return !!(review?.accurate && review.additional === false) || !!note?.trim()
+              || !!review?.status || !!submission.guardianReview?.confirmedTicPoints?.some(point => point.id === id);
+          }}
           ticPoints={showAnalysis ? submission.aiPredictionOriginal.ticPoints : []}
           duration={caseData.currentVideo.duration}
           showAI={showAnalysis}

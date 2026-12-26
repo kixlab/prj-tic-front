@@ -47,9 +47,9 @@ export default function ReviewOverview({ cases, onAdd }: { cases: TicCase[]; onA
           <Plus size={18}/> 환자 추가
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {filters.map((label, i) => (
-          <div key={label} className="rounded-2xl border border-gray-200 bg-white px-5 py-4">
+          <div key={label} className="rounded-2xl border border-gray-200 bg-white p-3 md:px-5 md:py-4">
             <div className="text-sm text-gray-500">{label}</div>
             <div className="mt-1 text-2xl font-bold">{rows.filter(row => !i || row.status === i).length}명</div>
           </div>
@@ -58,9 +58,9 @@ export default function ReviewOverview({ cases, onAdd }: { cases: TicCase[]; onA
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center gap-3 p-4">
           <h2 className="mr-auto font-bold">환자 목록</h2>
-          <label className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+          <label className="flex w-full md:w-auto items-center gap-2 rounded-lg border px-3 py-2 text-sm">
             <Search size={16} className="text-gray-500"/>
-            <input aria-label="환자 이름 또는 ID 검색" placeholder="환자 이름 또는 ID" className="w-36" value={query} onChange={e => change('q', e.target.value)}/>
+            <input aria-label="환자 이름 또는 ID 검색" placeholder="환자 이름 또는 ID" className="min-w-0 w-full md:w-36" value={query} onChange={e => change('q', e.target.value)}/>
           </label>
           <div className="flex flex-wrap gap-1">
             {filters.map((label, i) => (
@@ -70,7 +70,7 @@ export default function ReviewOverview({ cases, onAdd }: { cases: TicCase[]; onA
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full whitespace-nowrap text-left text-sm">
+          <table className="patient-list w-full md:whitespace-nowrap text-left text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500">
               <tr>{['환자','보호자 제출','AI 후보','임상의 판단','이벤트 검토율','현재 단계','관리'].map(title =>
                 <th key={title} className="px-4 py-3">{title}</th>)}</tr>
@@ -79,10 +79,10 @@ export default function ReviewOverview({ cases, onAdd }: { cases: TicCase[]; onA
               {visible.map(({patient, name, detail, phase, hasReview, finalLabel, status, count, total, tic, uncertain}) => (
                 <tr key={patient.id} className="border-t border-gray-100 hover:bg-gray-50 [&>td]:px-4 [&>td]:py-2.5">
                   <td><Link to={detail} className="font-bold hover:underline">{name}<span className="block text-xs font-normal text-gray-500">{patient.id}</span></Link></td>
-                  <td>{patient.videos ? '영상 ' + patient.videos + '개' : '—'}</td>
-                  <td>{phase >= 2 ? patient.events.length + '건' : '—'}</td>
-                  <td>{count ? `틱 ${tic} · 불확실 ${uncertain}` : '—'}</td>
-                  <td>
+                  <td data-label="보호자 제출">{patient.videos ? '영상 ' + patient.videos + '개' : '—'}</td>
+                  <td data-label="AI 후보">{phase >= 2 ? patient.events.length + '건' : '—'}</td>
+                  <td data-label="임상의 판단">{count ? `틱 ${tic} · 불확실 ${uncertain}` : '—'}</td>
+                  <td data-label="이벤트 검토율">
                     {hasReview && total > 0 ? <div className="flex items-center gap-2 text-xs tabular-nums">
                       <div className="h-2 w-20 overflow-hidden rounded-full bg-gray-100">
                         <div className="h-full rounded-full bg-green-400" style={{width: count / total * 100 + '%'}}/>

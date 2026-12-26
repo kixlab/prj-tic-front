@@ -42,12 +42,12 @@ const Phase2ReviewPage: React.FC = () => {
     </div>
   ) : (
     <div className="p-6 text-center text-xs text-gray-500 bg-gray-50 rounded-xl">
-      초기 판단 기록이 없습니다. Phase 1을 먼저 완료해주세요.
+      초기 판단 기록이 없습니다. 1단계를 먼저 완료해주세요.
     </div>
   );
 
   const recommendation = (level: number, controls?: React.ReactNode, details?: React.ReactNode) => (
-    <div className="bg-blue-50 p-6 rounded-2xl border-2 border-blue-300 relative overflow-hidden">
+    <div className="max-md:order-2 bg-blue-50 p-6 rounded-2xl border-2 border-blue-300 relative overflow-hidden">
       <div className="absolute top-0 right-0 bg-blue-700 text-white text-[10px] font-bold px-4 py-1 rounded-bl-xl">
         AI 분석 결과
       </div>
@@ -95,7 +95,7 @@ const Phase2ReviewPage: React.FC = () => {
   );
 
   const reviewActions = (
-    <button type="button" className="w-full rounded-xl bg-gray-900 py-4 text-sm font-bold text-white hover:bg-black"
+    <button type="button" className="max-md:order-3 w-full rounded-xl bg-gray-900 py-4 text-sm font-bold text-white hover:bg-black"
       onClick={() => {
         if (phase === 2) updateCase(caseData.id, { currentPhase: 3 });
         navigate(`/cases/${caseData.id}/phase3`);

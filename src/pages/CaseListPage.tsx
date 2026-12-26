@@ -199,12 +199,12 @@ const PatientAddModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-8 ">
+      <div className="bg-white rounded-2xl max-w-md w-full max-h-full overflow-y-auto p-4 md:p-8 ">
         <h3 className="text-xl font-bold text-gray-900 mb-2">새 환자 Case 등록</h3>
         <p className="text-xs text-gray-500 mb-6">진료를 위한 환자 기본 정보 및 Case를 생성합니다.</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">환자 ID (자동생성)</label>
               <input type="text" readOnly className="w-full bg-gray-100 border border-gray-300 rounded-lg p-2.5 text-sm font-bold text-gray-900" value={form.patientId} />

@@ -36,3 +36,61 @@ body {
 .sharp-corners-scope [class*="rounded"] {
   border-radius: 0 !important;
 }
+
+@media (max-width: 767px) {
+  .clinician {
+    padding: 12px;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+  .clinician :is(.p-6, .p-5) { padding: 1rem; }
+  .clinician .gap-6 { gap: 1rem; }
+  .clinician .space-y-6 > * + * { margin-top: 1rem; }
+  .clinician :is(.text-3xl, .text-2xl) { font-size: 1.25rem; line-height: 1.75rem; }
+  .clinician .text-xl { font-size: 1.125rem; }
+  .clinician :is(input, textarea, select) { min-width: 0; max-width: 100%; }
+  .clinician .grid > * { min-width: 0; }
+
+  .clinician .video-options { flex-wrap: wrap; gap: .5rem; }
+  .clinician .video-options > * { margin-left: 0; max-width: 100%; }
+
+  .patient-list, .patient-list tbody { display: block; }
+  .patient-list thead { display: none; }
+  .patient-list tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 1rem;
+    gap: .6rem;
+  }
+  .patient-list tbody tr > td { padding: 0; }
+  .patient-list td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .8125rem;
+  }
+  .patient-list td[data-label]::before { content: attr(data-label); color: #596273; }
+  .patient-list td:nth-last-child(2) { grid-area: 1 / 2; text-align: right; }
+  .patient-list td:last-child { grid-column: 1 / -1; }
+  .patient-list td:last-child a { width: 100%; justify-content: center; min-height: 40px; }
+}
+
+@layer components {
+  .primary-classification {
+    @apply grid grid-cols-3 gap-2;
+  }
+  .primary-classification > button {
+    @apply px-3;
+  }
+  @media (max-width: 767px) {
+    .primary-classification {
+      grid-template-columns: 1fr 1.25fr 2fr;
+      gap: 0.25rem;
+    }
+    .primary-classification > button {
+      padding-inline: 0.25rem;
+    }
+  }
+}

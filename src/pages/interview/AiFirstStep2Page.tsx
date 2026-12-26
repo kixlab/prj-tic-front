@@ -140,13 +140,13 @@ const AiFirstStep2Page: React.FC = () => {
             <div className="space-y-6">
               <div>
                 <label className="block text-xs font-bold text-gray-900 mb-2">최종 1차 분류</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="primary-classification">
                   {(['틱', '틱 아님', '부정확 / 판단 보류'] as PrimaryTicClassification[]).map((option) => (
                     <button
                       key={option}
                       type="button"
                       onClick={() => handleUpdate('primaryClassification', option)}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold ${
+                      className={`py-2.5 rounded-xl border text-xs font-bold ${
                         (session.finalDecision?.primaryClassification || session.clinicianAssessment.primaryClassification) === option
                           ? 'bg-gray-900 border-gray-900 text-white'
                           : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'

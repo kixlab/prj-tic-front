@@ -95,7 +95,7 @@ const VideoComparePage: React.FC = () => {
       )}
 
       {/* 듀얼 영상 비교 플레이어 영역 (완전 독립 제어) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* 이전 영상 */}
         <div className="bg-white p-5 rounded-2xl border border-gray-300 space-y-4">
           <div className="flex items-center justify-between border-b border-gray-300 pb-3">

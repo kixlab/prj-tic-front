@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import Header from './components/common/Header';
 import Sidebar from './components/layout/Sidebar';
 import Footer from './components/common/Footer';
@@ -52,7 +53,7 @@ function ClinicianAccess({ onUnlock }: { onUnlock: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto mt-12 max-w-sm rounded-xl border border-gray-300 bg-white p-6">
+    <form onSubmit={submit} className="mx-auto mt-4 md:mt-12 max-w-sm rounded-xl border border-gray-300 bg-white p-6">
       <h1 className="text-xl font-bold text-gray-900">임상의 인터뷰</h1>
       <label htmlFor="clinician-password" className="mt-5 block text-sm font-medium text-gray-700">접근 비밀번호</label>
       <input id="clinician-password" name="password" type="password" required autoComplete="current-password"
@@ -71,11 +72,7 @@ export default function App() {
   return (
     <BrowserRouter basename={basename}>
       <InterviewProvider>
-        <div className="min-h-screen flex flex-col bg-gray-100">
-          <Header />
-          <div className="flex-1 flex">
-            <Sidebar />
-            <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
+        <PageLayout>
               <Routes>
                 <Route path="/" element={<DashboardView />} />
                 <Route path="/cases" element={unlocked ? <CaseListView /> : <ClinicianAccess onUnlock={() => setUnlocked(true)} />} />
@@ -100,11 +97,27 @@ export default function App() {
                 <Route path="/interview/cases/:caseId/ai-first/step2" element={<AiFirstStep2Page />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Routes>
-            </main>
-          </div>
-          <Footer />
-        </div>
+        </PageLayout>
       </InterviewProvider>
     </BrowserRouter>
+  );
+}
+
+function PageLayout({ children }: React.PropsWithChildren) {
+  const { pathname } = useLocation();
+  const interview = /^\/(guardian-interview|cases)(\/|$)/.test(pathname);
+  return (
+    <div className="min-h-screen flex flex-col bg-gray-100">
+      <Header compact={interview} />
+      <div className="flex-1 flex">
+        <div className={interview ? 'hidden lg:contents' : 'contents'}>
+          <Sidebar />
+        </div>
+        <main className={`${/^\/cases(\/|$)/.test(pathname) ? "clinician" : ""} flex-1 max-w-7xl mx-auto w-full ${interview ? 'min-w-0 p-4 md:p-6' : 'p-6'}`}>
+          {children}
+        </main>
+      </div>
+      <Footer />
+    </div>
   );
 }

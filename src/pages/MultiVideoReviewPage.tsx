@@ -62,7 +62,7 @@ const MultiVideoReviewPage: React.FC = () => {
       {/* A. 전체 AI 분석 요약 */}
       <div className="bg-white border border-gray-300 rounded-2xl p-6">
         <h3 className="text-sm font-bold text-gray-900 mb-5">전체 AI 분석 요약</h3>
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-3 gap-2 md:gap-6">
           <div>
             <div className="text-3xl font-bold text-gray-900">{multiVideo.videos.length}</div>
             <div className="text-xs text-gray-500 mt-1">분석 영상</div>

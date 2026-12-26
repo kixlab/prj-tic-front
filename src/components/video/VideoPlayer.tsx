@@ -336,14 +336,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             {clip && duration > 0 && <div className="pointer-events-none absolute h-2 rounded bg-sky-400/80"
               style={{ left: `${100 * start / duration}%`, width: `${100 * (end - start) / duration}%` }} />}
             {/* 틱 포인트 마커 표시 */}
-            {ticPoints.map((p) => (
+            {ticPoints.map((p, index) => (
               <div
                 key={p.id}
                 className={`absolute w-2 h-2 rounded-full cursor-pointer border border-white transform -translate-y-1/2 top-1/2 ${
                   reviewMarkers ? reviewMarkers[p.id] : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-500 scale-150' : selectedPointId === p.id ? 'bg-white scale-150' : 'bg-gray-900'
                 }`}
                 style={{ left: `${(p.seconds / duration) * 100}%` }}
-                title={p.label}
+                title={clipReview ? `구간 ${String(index + 1).padStart(2, '0')}` : p.label}
                 onClick={() => jumpToPoint(p.seconds)}
               />
             ))}
@@ -383,7 +383,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       )}
       {/* 틱 포인트 퀵 네비게이션 버튼 */}
       {!reviewMarkers && <div className={pointActions ? 'flex flex-wrap items-center gap-3 pb-1' : undefined}>
-        <div className="flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
+        <div className="video-options flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
           {ticPoints.map((p, index) => (
             <div
               key={p.id}

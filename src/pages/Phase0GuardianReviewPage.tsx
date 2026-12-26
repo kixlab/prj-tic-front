@@ -44,7 +44,7 @@ const Phase0GuardianReviewPage: React.FC = () => {
             onClick={next}
             className="px-5 py-2.5 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black inline-flex items-center space-x-2"
           >
-            <span>Phase 1로 이동</span>
+            <span>1단계로 이동</span>
             <ArrowRight size={14} />
           </button>
         </div>
