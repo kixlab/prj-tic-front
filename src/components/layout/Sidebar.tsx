@@ -4,6 +4,7 @@ import { Activity, Users, Settings, MessageSquareText, Baby } from 'lucide-react
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
+  const dashboard = location.pathname === "/";
   const items = [
     { label: '대시보드', path: '/', icon: Activity },
     { label: '임상의 인터뷰', path: '/cases', icon: Users },
@@ -12,9 +13,9 @@ const Sidebar: React.FC = () => {
     { label: '설정', path: '/settings', icon: Settings },
   ];
   return (
-    <aside className="w-56 bg-white border-r border-gray-300 min-h-[calc(100vh-3.5rem)] p-4">
-      <div className="text-xs font-semibold text-gray-500 px-3 mb-3">전체 메뉴</div>
-      <nav className="space-y-1">
+    <aside className={`bg-white border-gray-300 ${dashboard ? "border-b p-2 lg:border-b-0 lg:border-r lg:w-56 lg:p-4" : "w-56 border-r min-h-[calc(100vh-3.5rem)] p-4"}`}>
+      <div className={`${dashboard ? "hidden lg:block" : ""} text-xs font-semibold text-gray-500 px-3 mb-3`}>전체 메뉴</div>
+      <nav className={dashboard ? "flex overflow-x-auto whitespace-nowrap lg:block lg:space-y-1" : "space-y-1"}>
         {items.map(item => {
           const Icon = item.icon;
           const isExact = item.path === '/';

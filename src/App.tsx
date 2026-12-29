@@ -105,15 +105,16 @@ export default function App() {
 
 function PageLayout({ children }: React.PropsWithChildren) {
   const { pathname } = useLocation();
+  const dashboard = pathname === "/";
   const interview = /^\/(guardian-interview|cases)(\/|$)/.test(pathname);
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
-      <Header compact={interview} />
-      <div className="flex-1 flex">
+      <Header compact={interview || dashboard} />
+      <div className={dashboard ? "flex-1 flex flex-col lg:flex-row" : "flex-1 flex"}>
         <div className={interview ? 'hidden lg:contents' : 'contents'}>
           <Sidebar />
         </div>
-        <main className={`${/^\/cases(\/|$)/.test(pathname) ? "clinician" : ""} flex-1 max-w-7xl mx-auto w-full ${interview ? 'min-w-0 p-4 md:p-6' : 'p-6'}`}>
+        <main className={`${/^\/cases(\/|$)/.test(pathname) ? "clinician" : ""} flex-1 max-w-7xl mx-auto w-full ${interview || dashboard ? 'min-w-0 p-4 md:p-6' : 'p-6'}`}>
           {children}
         </main>
       </div>

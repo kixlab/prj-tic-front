@@ -1,5 +1,6 @@
+import { formatSegmentNumber } from '../../utils/formatSegmentNumber';
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, RotateCcw, Volume2, Maximize, Target, Video } from 'lucide-react';
+import { Play, Pause, RotateCcw, VolumeX, Volume2, Maximize, Target, Video } from 'lucide-react';
 import { TicPoint } from '../../types/cdss';
 
 declare global {
@@ -17,6 +18,7 @@ interface VideoPlayerProps {
   duration: number;
   reviewMarkers?: Record<string, string>;
   clipReview?: boolean;
+  reviewAccuracy?: (id: string) => boolean | undefined;
   isMemoSaved?: (id: string) => boolean;
   pointActions?: React.ReactNode;
   showAI?: boolean;
@@ -30,6 +32,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   ticPoints,
   duration: initialDuration,
   clipReview = false,
+  reviewAccuracy,
   isMemoSaved,
   pointActions,
   reviewMarkers,
@@ -39,7 +42,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onActivePointChange,
 }) => {
   const [checkedPoints, setCheckedPoints] = useState<Record<string, boolean>>({});
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [muted, setMuted] = useState(clipReview && !!youtubeId);
+  const [isPlaying, setIsPlaying] = useState(clipReview && !youtubeId && initialFocusSeconds !== undefined);
   const startOf = (time: number) => Math.max(0, time - 2);
   const initialTime = clipReview ? startOf(initialFocusSeconds ?? 0) : initialFocusSeconds ?? 0;
   const [currentTime, setCurrentTime] = useState(initialTime);
@@ -101,8 +105,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               setDuration(Math.round(dur));
             }
             if (typeof initialFocusSeconds === 'number') {
+              if (clipReview) event.target.mute();
               event.target.seekTo(pendingSeek.current ?? initialTime, true);
-              if (pendingSeek.current !== null) event.target.playVideo();
+              if (clipReview || pendingSeek.current !== null) event.target.playVideo();
             }
           },
           onStateChange: (event: any) => {
@@ -149,6 +154,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [youtubeId]);
 
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [filter, setFilter] = useState<'전체' | '미검토' | '완료'>('전체');
   const selectedIndex = ticPoints.findIndex(p => p.id === selectedPointId);
   const clip = clipReview && !fullVideo ? ticPoints[selectedIndex] : undefined;
   const start = clip ? startOf(clip.seconds) : 0;
@@ -268,6 +275,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     onPosition?.(currentTime);
   }, [controlsRef, jumpToPoint, currentTime, onPosition]);
 
+  const reviewed = new Set(clipReview ? ticPoints.filter(p => isMemoSaved?.(p.id)).map(p => p.id) : []);
+  const range = (p: TicPoint) => `${formatTime(startOf(p.seconds))} ~ ${formatTime(Math.min(duration, p.seconds + 3))}`;
+  const current = ticPoints[selectedIndex];
+  const reviewDisplay = (id: string) => {
+    const accurate = reviewed.has(id) ? reviewAccuracy?.(id) : undefined;
+    if (accurate === true) return { style: 'bg-blue-50 text-blue-800', icon: '✓', label: 'AI 분석 정확' };
+    if (accurate === false) return { style: 'bg-red-50 text-red-800', icon: '✕', label: 'AI 분석 부정확' };
+    return { style: 'bg-gray-100 text-gray-700', icon: '', label: reviewed.has(id) ? '검토 완료' : '미검토' };
+  };
+  const currentReview = reviewDisplay(current?.id);
+
   return (
     <div className="flex flex-col space-y-4">
       {/* 메인 영상 컨테이너 */}
@@ -309,7 +327,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         )}
 
         {clipReview && <span className="absolute left-3 top-3 z-20 rounded-full bg-black/75 px-3 py-1 text-xs text-white">
-          {clip ? `구간 ${selectedIndex + 1} / ${ticPoints.length} · ${isPlaying ? '재생 중' : currentTime >= end ? '재생 완료' : '구간 보기'} · ${formatTime(start)}~${formatTime(end)}` : '전체 영상'}
+          {clip ? `구간 ${formatSegmentNumber(selectedIndex, ticPoints.length)} · ${isPlaying ? '재생 중' : currentTime >= end ? '재생 완료' : '구간 보기'} · ${formatTime(start)}~${formatTime(end)}` : '전체 영상'}
         </span>}
         {/* 재생/일시정지 중앙 오버레이 버튼 */}
         {!isPlaying && (
@@ -343,7 +361,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   reviewMarkers ? reviewMarkers[p.id] : controlsRef && p.id.startsWith('doctor-') ? 'bg-green-500 scale-150' : selectedPointId === p.id ? 'bg-white scale-150' : 'bg-gray-900'
                 }`}
                 style={{ left: `${(p.seconds / duration) * 100}%` }}
-                title={clipReview ? `구간 ${String(index + 1).padStart(2, '0')}` : p.label}
+                title={clipReview ? `구간 ${formatSegmentNumber(index, ticPoints.length)}` : p.label}
                 onClick={() => jumpToPoint(p.seconds)}
               />
             ))}
@@ -354,7 +372,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button onClick={togglePlayPause} className="hover:text-gray-900">
                 {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
               </button>
-              <button onClick={() => jumpToPoint(clip?.seconds ?? 0, clipReview && !clip)} className="hover:text-gray-900">
+              <button aria-label={clip ? "구간 다시 보기" : "영상 처음부터 재생"} onClick={() => jumpToPoint(clip?.seconds ?? 0, clipReview && !clip)} className="hover:text-gray-900">
                 <RotateCcw size={18} />
               </button>
               <span className="text-xs font-mono">
@@ -362,7 +380,17 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               </span>
             </div>
             <div className="flex items-center space-x-4">
-              <Volume2 size={18} className="cursor-pointer hover:text-gray-900" />
+              {clipReview && youtubeId ? (
+                <button type="button" aria-label={muted ? '소리 켜기' : '소리 끄기'} onClick={() => {
+                  const player = playerRef.current;
+                  if (!player?.unMute) return;
+                  if (muted) player.unMute();
+                  else player.mute();
+                  setMuted(!muted);
+                }}>
+                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
+              ) : <Volume2 size={18} className="cursor-pointer hover:text-gray-900" />}
               <Maximize size={18} className="cursor-pointer hover:text-gray-900" />
             </div>
           </div>
@@ -370,20 +398,73 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       </div>
 
       {clipReview && ticPoints.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <h3 className="text-sm font-bold">확인할 영상 구간</h3>
-            <p className="mt-1 text-gray-600">구간을 누르면 표시된 시점 전후로 최대 5초간 재생한 뒤 멈춥니다.</p>
+        <div className="space-y-3 text-sm">
+          <div className={`flex items-center justify-between rounded-xl p-2 ${currentReview.style}`}>
+            <button type="button" disabled={selectedIndex <= 0} onClick={() => jumpToPoint(ticPoints[selectedIndex - 1].seconds)}
+              className="h-11 px-2 font-bold disabled:opacity-40">‹ 이전</button>
+            <button type="button" aria-live="polite" disabled={!current}
+              onClick={() => jumpToPoint(current.seconds)}
+              className="min-h-11 flex-1 rounded-lg text-center hover:bg-black/5">
+              <strong className="flex items-center justify-center gap-1">
+                <Play size={14} aria-hidden="true" />
+                구간 {formatSegmentNumber(selectedIndex, ticPoints.length)}
+                <span aria-hidden="true">{currentReview.icon}</span>
+              </strong>
+              {current && <span className="block text-xs tabular-nums">{range(current)}</span>}
+              <span className="sr-only">{currentReview.label} 구간 다시 보기</span>
+            </button>
+            <button type="button" disabled={selectedIndex >= ticPoints.length - 1} onClick={() => jumpToPoint(ticPoints[selectedIndex + 1].seconds)}
+              className="h-11 px-2 font-bold disabled:opacity-40">다음 ›</button>
           </div>
-          <div className="flex gap-2 font-bold">
-            {clip && <button onClick={() => jumpToPoint(clip.seconds)} className="rounded-lg border px-3 py-2">↻ 구간 다시 보기</button>}
-            <button onClick={() => jumpToPoint(0, true)} className="rounded-lg bg-gray-900 px-3 py-2 text-white">전체 영상 보기</button>
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            <button type="button" aria-haspopup="dialog" onClick={() => {
+              setFilter('전체');
+              sheet.current?.showModal();
+              requestAnimationFrame(() => sheet.current?.querySelector('[aria-current="time"]')?.scrollIntoView({block: 'center'}));
+            }} className="min-h-11 grow rounded-lg bg-black px-3 text-white">전체 구간</button>
           </div>
+          <dialog ref={sheet} aria-label="전체 구간" className="fixed inset-x-0 bottom-0 top-auto mx-auto mb-0 w-full max-w-lg rounded-t-2xl bg-white p-4 backdrop:bg-black/40">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold">전체 구간 ({ticPoints.length})</h3>
+              <button type="button" aria-label="닫기" className="size-11 text-xl" onClick={() => sheet.current?.close()}>×</button>
+            </div>
+            <div className="my-2 flex gap-2">
+              {(['전체', '미검토', '완료'] as const).map(label => (
+                <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}
+                  className="min-h-11 grow rounded-lg bg-gray-100 text-xs font-bold aria-pressed:bg-blue-700 aria-pressed:text-white">
+                  {label} {label === '완료' ? reviewed.size : label === '미검토' ? ticPoints.length - reviewed.size : ticPoints.length}
+                </button>
+              ))}
+            </div>
+            <div key={filter} className="max-h-[55dvh] divide-y overflow-y-auto overscroll-contain">
+              {ticPoints.map((p, index) => {
+                const done = reviewed.has(p.id);
+                if (filter !== '전체' && done !== (filter === '완료')) return null;
+                const review = reviewDisplay(p.id);
+                return <button key={p.id} type="button" aria-current={selectedPointId === p.id ? 'time' : undefined}
+                  className={`flex min-h-14 w-full flex-wrap items-center justify-between gap-1 rounded-lg px-2 text-xs aria-[current=time]:ring-2 aria-[current=time]:ring-inset aria-[current=time]:ring-gray-500 ${review.style}`}
+                  onClick={() => {
+                    sheet.current?.close();
+                    jumpToPoint(p.seconds);
+                  }}>
+                  <strong>구간 {formatSegmentNumber(index, ticPoints.length)}</strong>
+                  <span className="tabular-nums">{range(p)}</span>
+                  <span>{review.icon} {review.label}</span>
+                </button>;
+              })}
+              {((filter === '완료' && !reviewed.size) || (filter === '미검토' && reviewed.size === ticPoints.length)) &&
+                <p className="py-6 text-center text-gray-500">해당하는 구간이 없습니다.</p>}
+            </div>
+            <button type="button" className="mt-2 min-h-11 w-full rounded-lg border font-bold"
+              onClick={() => {
+                sheet.current?.close();
+                jumpToPoint(0, true);
+              }}>전체 영상 보기</button>
+          </dialog>
         </div>
       )}
-      {/* 틱 포인트 퀵 네비게이션 버튼 */}
       {!reviewMarkers && <div className={pointActions ? 'flex flex-wrap items-center gap-3 pb-1' : undefined}>
-        <div className="video-options flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
+        {!clipReview && <div className="video-options flex min-w-0 items-center space-x-3 overflow-x-auto pb-1 scrollbar-hide">
           {ticPoints.map((p, index) => (
             <div
               key={p.id}
@@ -396,7 +477,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               {isMemoSaved ? (
                 <span className="flex items-center pl-3 pr-2">
                   <input type="checkbox" checked={isMemoSaved(p.id)} disabled
-                    aria-label={`구간 ${String(index + 1).padStart(2, '0')} 검토 완료`}
+                    aria-label={`구간 ${formatSegmentNumber(index, ticPoints.length)} 검토 완료`}
                     className="h-5 w-5 accent-blue-600" />
                 </span>
               ) : <label className="flex cursor-pointer items-center py-2.5 pl-3 pr-2">
@@ -411,14 +492,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               <button type="button" aria-current={!fullVideo && selectedPointId === p.id ? 'time' : undefined}
                 onClick={() => jumpToPoint(p.seconds)}
                 className="pr-3 hover:underline aria-[current=time]:underline underline-offset-4">
-                {clipReview ? <span className="block py-2 text-left">
-                  구간 {String(index + 1).padStart(2, '0')}
-                  <span className="mt-1 block font-normal">▶ {formatTime(startOf(p.seconds))}~{formatTime(Math.min(duration, p.seconds + 3))}</span>
-                </span> : p.label}
+                {p.label}
               </button>
             </div>
           ))}
-        </div>
+        </div>}
         {pointActions}
       </div>}
     </div>

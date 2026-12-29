@@ -1,3 +1,4 @@
+import { formatSegmentNumber } from '../../utils/formatSegmentNumber';
 import { GuardianSubmission } from '../../types/cdss';
 import { answerLabels, legacyQuestions, questions } from './InterviewPrompts';
 
@@ -48,7 +49,7 @@ export function ReviewSummary({ submission }: { submission: GuardianSubmission }
       const note = submission.memoDrafts?.[point.id] ?? r?.note;
       return <div key={point.id} className="rounded-xl border border-gray-200 bg-white p-5 text-sm break-words">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold">구간 {String(i + 1).padStart(2, '0')}
+          <h3 className="text-base font-bold">구간 {formatSegmentNumber(i, submission.aiPredictionOriginal.ticPoints.length)}
             <span className="ml-3 text-sm font-normal tabular-nums text-gray-500">{point.timeStr}</span>
           </h3>
           <span className={`rounded-lg px-3 py-1 font-bold ${r?.accurate == null ? 'bg-gray-100 text-gray-700' :

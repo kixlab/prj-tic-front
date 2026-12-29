@@ -1,3 +1,4 @@
+import { formatSegmentNumber } from '../../utils/formatSegmentNumber';
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGuardianInterviewCase } from './useGuardianInterviewCase';
@@ -31,6 +32,11 @@ const GuardianCandidatesPage: React.FC = () => {
   const prediction = caseData?.guardianSubmission?.aiPredictionOriginal;
   const existingPointReviews = caseData?.guardianSubmission?.guardianReview?.pointReviews;
 
+  const playerSection = React.useRef<HTMLDivElement>(null);
+  const advanceTimer = React.useRef<number | undefined>(undefined);
+  const cancelAdvance = React.useCallback(() => window.clearTimeout(advanceTimer.current), []);
+  React.useEffect(() => cancelAdvance, [caseId, cancelAdvance]);
+  const playPoint = React.useRef<(seconds: number) => void>(() => {});
   const [mode, setMode] = useState<'A' | 'B'>('A');
   const [editing, setEditing] = useState<Record<string, boolean>>({});
   const [decisions, setDecisions] = useState<Record<string, GuardianPointReview>>(() =>
@@ -94,6 +100,21 @@ const GuardianCandidatesPage: React.FC = () => {
     const stored = submission.memoDrafts?.[id] ?? existingPointReviews?.find(r => r.pointId === id)?.note;
     return !!stored?.trim() && !editing[id];
   };
+  const completeReview = (answer: GuardianPointReview) => {
+    cancelAdvance();
+    persist(answer.pointId, answer);
+    setDecisions(prev => ({ ...prev, [answer.pointId]: answer }));
+    setEditing(prev => ({ ...prev, [answer.pointId]: false }));
+
+    const points = prediction.ticPoints;
+    const index = points.findIndex(p => p.id === answer.pointId);
+    const next = [...points.slice(index + 1), ...points.slice(0, index)].find(p => !isMemoSaved(p.id));
+    if (next) {
+      advanceTimer.current = window.setTimeout(() => playPoint.current(next.seconds), 500);
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      playerSection.current?.scrollIntoView({ block: 'start' });
+    }
+  };
   const saved = !!d && isMemoSaved(d.pointId);
 
   return (
@@ -104,30 +125,34 @@ const GuardianCandidatesPage: React.FC = () => {
         title="AI 분석 결과 및 틱 후보별 검토"
       />
 
-      <div className="bg-white border border-gray-300 rounded-2xl p-5 space-y-4">
+      <div onClickCapture={cancelAdvance} onKeyDownCapture={cancelAdvance} className="bg-white border border-gray-300 rounded-2xl p-5 space-y-4">
         {/* 1. 영상 플레이어: 전체 틱 후보를 타임라인에 표시, 퀵 네비게이션 버튼으로 후보 선택 */}
-        <VideoPlayer
-          clipReview
-          isMemoSaved={isMemoSaved}
-          ticPoints={prediction.ticPoints}
-          duration={caseData.currentVideo.duration}
-          showAI={mode === 'B'}
-          pointActions={
-            <div role="group" aria-label="정보 표시 방식" className="ml-auto flex shrink-0 gap-2 pb-1">
-              {(['A', 'B'] as const).map(option => (
-                <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}
-                  className="h-[42px] px-3 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-600 hover:border-gray-500 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white">
-                  {option === 'A' ? '기본 정보' : '상세 정보'}
-                </button>
-              ))}
-            </div>
-          }
-          youtubeId={caseData.currentVideo.youtubeId}
-          initialFocusSeconds={prediction.ticPoints[0]?.seconds}
-          onActivePointChange={(point) => {
-            if (point) setActivePointId(point.id);
-          }}
-        />
+        <div ref={playerSection} className="scroll-mt-16">
+          <VideoPlayer
+            controlsRef={playPoint}
+            clipReview
+            isMemoSaved={isMemoSaved}
+            reviewAccuracy={id => decisions[id]?.accurate}
+            ticPoints={prediction.ticPoints}
+            duration={caseData.currentVideo.duration}
+            showAI={mode === 'B'}
+            pointActions={
+              <div role="group" aria-label="정보 표시 방식" className="ml-auto flex shrink-0 gap-2 pb-1">
+                {(['A', 'B'] as const).map(option => (
+                  <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}
+                    className="h-[42px] px-3 rounded-lg border border-gray-300 bg-white text-sm font-bold text-gray-600 hover:border-gray-500 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white">
+                    {option === 'A' ? '기본 정보' : '상세 정보'}
+                  </button>
+                ))}
+              </div>
+            }
+            youtubeId={caseData.currentVideo.youtubeId}
+            initialFocusSeconds={prediction.ticPoints[0]?.seconds}
+            onActivePointChange={(point) => {
+              if (point) setActivePointId(point.id);
+            }}
+          />
+        </div>
 
         {activePoint && (
           <>
@@ -151,7 +176,7 @@ const GuardianCandidatesPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="text-xs">
-                  <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거 (구간 {String(prediction.ticPoints.indexOf(activePoint) + 1).padStart(2, '0')})</span>
+                  <span className="text-blue-700 font-bold block mb-1.5">AI 주요 탐지 증거 (구간 {formatSegmentNumber(prediction.ticPoints.indexOf(activePoint), prediction.ticPoints.length)})</span>
                   <ul className="space-y-1 pl-2">
                     {activePoint.evidence.map((ev, i) => (
                       <li key={i} className="flex items-center text-gray-900">
@@ -166,7 +191,7 @@ const GuardianCandidatesPage: React.FC = () => {
 
             {/* 3. 선택된 후보의 보호자 검토 영역 */}
             <div className="pt-3 border-t border-gray-300 space-y-3">
-              <div className="text-xs font-bold text-gray-900">보호자 검토 — 구간 {String(prediction.ticPoints.indexOf(activePoint) + 1).padStart(2, '0')}</div>
+              <div className="text-xs font-bold text-gray-900">보호자 검토 — 구간 {formatSegmentNumber(prediction.ticPoints.indexOf(activePoint), prediction.ticPoints.length)}</div>
               <Question title="AI가 분석한 증상이 정확한가요?" value={d.accurate}
                 change={accurate => {
                   if (accurate === d.accurate) return;
@@ -178,8 +203,8 @@ const GuardianCandidatesPage: React.FC = () => {
                   if (additional === d.additional) return;
                   if (!additional && d.note && !window.confirm('이 구간의 메모를 지우시겠습니까?')) return;
                   const update = { additional, note: additional ? d.note : '' };
-                  if (!additional) persist(d.pointId, { ...d, ...update });
-                  change(update);
+                  if (additional) change(update);
+                  else completeReview({ ...d, ...update });
                 }} />}
               {(d.accurate === false || d.additional || d.note) && <>
                 <label className="block text-xs font-bold">
@@ -194,8 +219,8 @@ const GuardianCandidatesPage: React.FC = () => {
                   </span>
                   <button type="button" disabled={!d.note.trim()}
                     onClick={() => {
-                      if (!saved) persist(d.pointId);
-                      setEditing(prev => ({ ...prev, [d.pointId]: saved }));
+                      if (saved) setEditing(prev => ({ ...prev, [d.pointId]: true }));
+                      else completeReview(d);
                     }}
                     className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40">
                     {saved ? '수정' : '저장'}

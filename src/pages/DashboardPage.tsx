@@ -160,23 +160,23 @@ const DashboardView: React.FC = () => {
             </div>
           </div>
           <div className="flex-1 overflow-x-auto overflow-y-auto max-h-[600px]">
-            <div className="min-w-[700px] grid grid-cols-8 border-b border-gray-300 bg-white sticky top-0 z-10">
-              <div className="p-3 text-center text-xs font-bold text-gray-500 border-r border-gray-300 bg-gray-50">시간</div>
+            <div className="min-w-[544px] grid grid-cols-8 border-b border-gray-300 bg-white sticky top-0 z-10">
+              <div className="sticky left-0 z-[1] p-3 text-center text-xs font-bold text-gray-500 border-r border-gray-300 bg-gray-50">시간</div>
               {weekDays.map((day, idx) => {
                 const dateStr = formatDateString(day);
                 const isSelected = dateStr === selectedDate;
                 return (
-                  <div key={idx} onClick={() => setSelectedDate(dateStr)} className={`p-2 text-center border-r border-gray-300 cursor-pointer ${isSelected ? 'bg-gray-100/60' : 'bg-gray-50'}`}>
+                  <div key={idx} onClick={() => setSelectedDate(dateStr)} className={`p-2 text-center border-r border-gray-300 cursor-pointer ${isSelected ? 'bg-gray-100/60' : 'bg-gray-50 hover:bg-gray-100'}`}>
                     <div className="text-[11px] font-bold text-gray-500">{['월', '화', '수', '목', '금', '토', '일'][idx]}</div>
-                    <div className={`text-sm font-extrabold mt-0.5 inline-flex w-7 h-7 items-center justify-center rounded-full ${isSelected ? 'bg-gray-700 text-white' : 'text-gray-900'}`}>{day.getDate()}</div>
+                    <div className={`text-sm font-extrabold mt-0.5 inline-flex w-7 h-7 items-center justify-center rounded-full ${isSelected ? 'bg-gray-900 text-white' : 'text-gray-900'}`}>{day.getDate()}</div>
                   </div>
                 );
               })}
             </div>
-            <div className="min-w-[700px] divide-y divide-gray-300">
+            <div className="min-w-[544px] divide-y divide-gray-300">
               {TIME_SLOTS.map((slotTime) => (
                 <div key={slotTime} className="grid grid-cols-8 min-h-[70px]">
-                  <div className="p-2 text-right pr-4 text-xs font-bold text-gray-500 border-r border-gray-300 bg-gray-50">{slotTime}</div>
+                  <div className="sticky left-0 z-[1] p-2 text-center text-xs font-bold text-gray-500 border-r border-gray-300 bg-gray-50">{slotTime}</div>
                   {weekDays.map((day, dayIdx) => {
                     const dateStr = formatDateString(day);
                     const slotSchedules = schedules.filter(s => s.date === dateStr && s.time.startsWith(slotTime.substring(0, 2)));

@@ -1,3 +1,4 @@
+import { formatSegmentNumber } from '../../utils/formatSegmentNumber';
 import { useRef, useState } from 'react';
 import { ChevronDown, Play } from 'lucide-react';
 import type { GuardianSubmission, TicCase } from '../../types/cdss';
@@ -44,7 +45,7 @@ export default function GuardianReference({ submission, video }: {
           className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-violet-200 p-3 text-left hover:bg-violet-50">
           <Play size={15} className="shrink-0 text-violet-700" />
           <span className="shrink-0 font-bold tabular-nums text-violet-800">{point.timeStr}</span>
-          <span className="whitespace-pre-wrap break-words">{note || '구간 ' + (i + 1)}</span>
+          <span className="whitespace-pre-wrap break-words">{note || '구간 ' + formatSegmentNumber(i, points.length)}</span>
         </button>;
       })}
     </section>
