@@ -1,5 +1,6 @@
+import { useGuardianInterviewCase } from './useGuardianInterviewCase';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useCaseContext } from '../../context/CaseContext';
 import { TicCase } from '../../types/cdss';
 import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
@@ -7,10 +8,12 @@ import GuardianStepHeader from '../../components/guardian/GuardianStepHeader';
 const GuardianInfoPage: React.FC = () => {
   const navigate = useNavigate();
   const { addCase } = useCaseContext();
+  const { caseId: existingId } = useParams();
+  const { caseData, saveCase } = useGuardianInterviewCase(existingId);
+  const saved = caseData?.guardianSubmission?.symptomInfo;
 
-  // 시연 편의를 위해 기본값을 미리 채워두고, 보호자가 값을 수정하지 않아도 다음 단계로 진행할 수 있도록 한다.
-  const [form, setForm] = useState({
-    childName: '김민준',
+  const [form, setForm] = useState(saved ? { ...saved, preSymptomDetails: saved.preSymptomDetails ?? '' } : {
+    childName: '',
     preSymptomDetails: '가슴이 답답하다',
     hasPreSymptom: true as boolean | null,
     onsetAge: '7세',
@@ -27,6 +30,20 @@ const GuardianInfoPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!complete) return;
+
+    if (caseData?.guardianSubmission) {
+      saveCase({
+        patientName: form.childName,
+        symptomSummary: form.suspectedTicType,
+        symptomDetail: `지속기간: ${form.durationDescription}`,
+        guardianSubmission: {
+          ...caseData.guardianSubmission,
+          symptomInfo: { ...form, preSymptomDetails: form.hasPreSymptom ? form.preSymptomDetails : undefined },
+        },
+      });
+      navigate(`/guardian-interview/cases/${caseData.id}/upload`);
+      return;
+    }
 
     const caseId = `C-G${Math.floor(Math.random() * 90000) + 10000}`;
     const patientId = `P-G${Math.floor(Math.random() * 9000) + 1000}`;

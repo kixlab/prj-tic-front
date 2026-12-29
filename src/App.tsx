@@ -84,6 +84,7 @@ export default function App() {
                 <Route path="/cases/:caseId/compare" element={<VideoComparePage />} />
                 <Route path="/cases/:caseId/videos" element={<MultiVideoReviewPage />} />
                 <Route path="/guardian-interview" element={<Sharp><GuardianInfoPage /></Sharp>} />
+                <Route path="/guardian-interview/cases/:caseId/info" element={<Sharp><GuardianInfoPage /></Sharp>} />
                 <Route path="/guardian-interview/cases/:caseId/upload" element={<Sharp><GuardianUploadPage /></Sharp>} />
                 <Route path="/guardian-interview/cases/:caseId/candidates" element={<Sharp><GuardianCandidatesPage /></Sharp>} />
                 <Route path="/guardian-interview/cases/:caseId/agreement" element={<Sharp><GuardianAgreementPage /></Sharp>} />

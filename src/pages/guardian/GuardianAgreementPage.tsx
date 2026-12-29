@@ -1,3 +1,4 @@
+import GuardianStepActions from '../../components/guardian/GuardianStepActions';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCaseContext } from '../../context/CaseContext';
@@ -41,12 +42,14 @@ const GuardianAgreementPage: React.FC = () => {
         <h2 className="text-lg font-bold">증상별 검토 결과</h2>
         <ReviewSummary submission={submission} />
       </section>
-      <button
-        onClick={handleSubmit}
-        className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
-      >
-        검토 결과 제출
-      </button>
+      <GuardianStepActions previous={`/guardian-interview/cases/${caseId}/candidates`}>
+        <button
+          onClick={handleSubmit}
+          className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
+        >
+          검토 결과 제출
+        </button>
+      </GuardianStepActions>
     </div>
   );
 };

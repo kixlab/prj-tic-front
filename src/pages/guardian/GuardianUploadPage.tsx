@@ -1,3 +1,4 @@
+import GuardianStepActions from '../../components/guardian/GuardianStepActions';
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGuardianInterviewCase } from './useGuardianInterviewCase';
@@ -87,13 +88,15 @@ const GuardianUploadPage: React.FC = () => {
       </div>
 
       {!complete && <p className="text-center text-sm text-gray-600">촬영 후 확인 질문에 모두 답변해주세요. ({questions.length - count}개 남음)</p>}
-      <button
-        disabled={!complete}
-        onClick={handleNext}
-        className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl enabled:hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-400"
-      >
-        다음: AI 분석 결과 및 틱 후보 확인
-      </button>
+      <GuardianStepActions previous={`/guardian-interview/cases/${caseId}/info`}>
+        <button
+          disabled={!complete}
+          onClick={handleNext}
+          className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl enabled:hover:bg-black disabled:cursor-not-allowed disabled:bg-gray-400"
+        >
+          다음: AI 분석 결과 및 틱 후보 확인
+        </button>
+      </GuardianStepActions>
     </div>
   );
 };

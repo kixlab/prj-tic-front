@@ -455,11 +455,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               {((filter === '완료' && !reviewed.size) || (filter === '미검토' && reviewed.size === ticPoints.length)) &&
                 <p className="py-6 text-center text-gray-500">해당하는 구간이 없습니다.</p>}
             </div>
-            <button type="button" className="mt-2 min-h-11 w-full rounded-lg border font-bold"
-              onClick={() => {
-                sheet.current?.close();
-                jumpToPoint(0, true);
-              }}>전체 영상 보기</button>
           </dialog>
         </div>
       )}

@@ -1,3 +1,4 @@
+import GuardianStepActions from '../../components/guardian/GuardianStepActions';
 import { formatSegmentNumber } from '../../utils/formatSegmentNumber';
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -233,12 +234,14 @@ const GuardianCandidatesPage: React.FC = () => {
       </div>
 
 
-      <button
-        onClick={handleNext}
-        className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
-      >
-        다음: 검토 결과 확인
-      </button>
+      <GuardianStepActions previous={`/guardian-interview/cases/${caseId}/upload`}>
+        <button
+          onClick={handleNext}
+          className="w-full py-3 bg-gray-900 text-white font-bold text-xs rounded-xl hover:bg-black"
+        >
+          다음: 검토 결과 확인
+        </button>
+      </GuardianStepActions>
     </div>
   );
 };
